@@ -1,0 +1,91 @@
+{
+  "compilerOptions": {
+    // Basic Options
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "allowJs": false,
+    "checkJs": false,
+    // Root config is for editor/whole-repo typecheck only — each service builds itself.
+    // noEmit stops `tsc` at root from littering a stray dist/ with compiled service files.
+    "noEmit": true,
+    "rootDir": "./",
+
+    // Strict Type-Checking Options
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Additional Checks
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+
+    // Module Resolution Options
+    "baseUrl": "./",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@services/*": ["./services/*"],
+      "@docs/*": ["./docs/*"],
+      "@scripts/*": ["./scripts/*"]
+    },
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // Source Map Options
+    "sourceMap": true,
+    "inlineSources": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Experimental Options
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+
+    // Advanced Options
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./.tsbuildinfo"
+  },
+  "include": [
+    "services/**/*.ts",
+    "services/**/*.tsx",
+    "scripts/**/*.ts",
+    "types/**/*.ts",
+    "global.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    ".next",
+    "coverage",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
+  ],
+  "references": [
+    { "path": "./services/accounts-api" },
+    { "path": "./services/agents-api" },
+    { "path": "./services/workspaces-api" },
+    { "path": "./services/runtime-api" }
+  ],
+  "ts-node": {
+    "esm": true,
+    "experimentalSpecifierResolution": "node"
+  }
+}

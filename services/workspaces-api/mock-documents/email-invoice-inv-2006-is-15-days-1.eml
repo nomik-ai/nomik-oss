@@ -1,0 +1,16 @@
+From: billing@northwind.example
+To: ap@acme.io
+Subject: Invoice INV-2006 is 15 days overdue
+Date: Mon, 02 Jun 2026 08:00:00 -0700
+Message-ID: <4b5c879c37a1cde0@northwind.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hello Acme Robotics,
+
+Our records show invoice INV-2006 ($4,800.00, dated 2026-04-18, Net 30) is now 15 days past due. Please arrange payment at your earliest convenience.
+
+If payment is already in flight, kindly disregard this notice and send the remittance advice.
+
+Thank you,
+Northwind Trading Co — Accounts Receivable

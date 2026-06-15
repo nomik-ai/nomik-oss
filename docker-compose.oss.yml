@@ -1,0 +1,185 @@
+# =============================================================================
+# Nomik — Community (open-source) edition infrastructure.
+#
+# One-command local infra for a self-hosted Nomik. Differs from the Cloud dev
+# stack (docker-compose.yml) in the ways the OSS edition needs:
+#
+#   • NATS runs PLAIN with JetStream — a single account, no operator/resolver and
+#     no per-tenant account federation (that multi-tenant isolation is Cloud-only;
+#     see SELF-HOSTING-SECURITY.md). This matches SharedNatsConnectionProvider,
+#     which connects anonymously and isolates workspaces by subject (t.<ws>.*).
+#   • No code-server (it bind-mounts a host path) and no Cloud-only extras.
+#   • Compose-managed network + neutral names, so `docker compose -f
+#     docker-compose.oss.yml up -d` works on a clean machine with no pre-setup.
+#
+# Ports bind to 127.0.0.1 only. Override any with the matching *_PORT env var.
+# After this is up: run the migrations + seed, then start the four *-api services
+# and the workspace-web app with EDITION=oss / VITE_EDITION=oss. See SELF-HOSTING.md.
+# =============================================================================
+
+# Own Compose project name — CRITICAL: keeps this stack fully isolated from the Cloud
+# dev stack (docker-compose.yml) even though both files live in the same directory.
+# Without this, `docker compose -f docker-compose.oss.yml ...` would share the default
+# project (the directory name) and reconcile/recreate the Cloud infra containers.
+name: nomik-oss
+
+networks:
+  nomik-oss:
+    name: nomik-oss-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: nomik_oss_postgres_data
+  redis_data:
+    name: nomik_oss_redis_data
+  ollama_data:
+    name: nomik_oss_ollama_data
+  nats_data:
+    name: nomik_oss_nats_data
+
+services:
+  # --- NATS (JetStream) — agent messaging backbone -----------------------------
+  # PLAIN single-account mode: -js enables JetStream, -sd persists it, -m exposes
+  # the monitoring endpoint for the healthcheck. No operator/resolver: the OSS
+  # edition does not federate per-tenant NATS accounts.
+  nats:
+    image: nats:2.14.1-alpine
+    container_name: nomik-oss-nats
+    hostname: nats
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "127.0.0.1:${NATS_PORT:-4222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
+    volumes:
+      - nats_data:/data
+    networks:
+      - nomik-oss
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8222/healthz?js-enabled-only=true"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+  # --- PostgreSQL (pgvector) — control plane + runtime state --------------------
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: nomik-oss-postgres
+    hostname: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agentworkspace
+      POSTGRES_USER: agentworkspace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nomik-oss
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentworkspace"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: >
+      postgres
+      -c shared_preload_libraries=pg_stat_statements
+      -c pg_stat_statements.track=all
+      -c max_connections=500
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c work_mem=4MB
+      -c maintenance_work_mem=64MB
+
+  # --- Redis — rate limiting, idempotency, revocation denylist -----------------
+  redis:
+    image: redis:8-alpine
+    container_name: nomik-oss-redis
+    hostname: redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - nomik-oss
+    command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass ${REDIS_PASSWORD}}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ${REDIS_PASSWORD:+-a ${REDIS_PASSWORD}} ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # --- Ollama — local embeddings (sovereign default, no API key needed) --------
+  # Pulls bge-m3 (multilingual, 1024-d) + nomic-embed-text on first boot. Optional:
+  # remove this service to run without local knowledge embeddings.
+  ollama:
+    image: ollama/ollama:0.12.6
+    container_name: nomik-oss-ollama
+    hostname: ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - nomik-oss
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        (
+          sleep 5
+          ollama pull bge-m3 >/var/log/ollama-pull.log 2>&1
+          ollama pull nomic-embed-text >>/var/log/ollama-pull.log 2>&1
+        ) &
+        exec /bin/ollama serve
+
+  # --- SearXNG — self-hosted web search for the agent `web` tools --------------
+  # Free, no API key. Optional: remove to disable web_search/web_fetch.
+  searxng:
+    image: searxng/searxng:latest
+    container_name: nomik-oss-searxng
+    hostname: searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SEARXNG_PORT:-18080}:8080"
+    environment:
+      - SEARXNG_SECRET=${SEARXNG_SECRET:-change-me-internal-only-searxng-secret}
+    volumes:
+      - ./infra/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    networks:
+      - nomik-oss
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null 'http://localhost:8080/search?q=ping&format=json' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # --- Preview proxy — reach any port an agent opens ---------------------------
+  # http://<port>.<agentId>.localhost:${PREVIEW_PROXY_PORT}/
+  preview-proxy:
+    image: nginx:1.27-alpine
+    container_name: nomik-oss-preview-proxy
+    hostname: preview-proxy
+    restart: unless-stopped
+    ports:
+      - "${PREVIEW_PROXY_PORT:-8088}:80"
+    volumes:
+      - ./infra/docker/preview-proxy/nginx-preview.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - nomik-oss
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

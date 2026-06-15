@@ -1,0 +1,6 @@
+# runtime-api — per-developer local overrides.
+# Copy to `local.yaml` (git-ignored) to override anything on YOUR machine only.
+#   cp config/local.yaml.example config/local.yaml
+# Example:
+# database:
+#   port: 55432

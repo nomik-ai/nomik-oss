@@ -1,0 +1,230 @@
+# syntax=docker/dockerfile:1.7
+#
+# Shared monorepo Dockerfile for the Vite frontends:
+#   apps/workspace-web · apps/backoffice-web
+#
+# Build context: REPO ROOT.
+# Parametrized by APP_PATH (e.g. apps/workspace-web).
+#
+# VITE_* env vars are baked at build time (Vite static replacement), so they
+# come in as --build-arg and are ENV'd before `pnpm build` runs.
+#
+# Honors docs/deployment/STAGING-IS-PRODUCTION.md:
+#   - pnpm only, --frozen-lockfile
+#   - Multi-stage: build → nginx runtime
+#   - Non-root nginx (the alpine image runs as the non-root nginx user by default in newer versions; we still drop privileges explicitly)
+#   - /healthz returns 200 via a stub location
+#
+# Build (local smoke):
+#   docker build -f infra/docker/Dockerfile.frontend \
+#     --build-arg APP_PATH=apps/workspace-web \
+#     -t nomik/workspace-web:dev .
+
+ARG NODE_VERSION=22-bookworm-slim
+ARG PNPM_VERSION=10.33.0
+ARG NGINX_VERSION=1.27-alpine
+
+# ---------------- base ----------------
+FROM node:${NODE_VERSION} AS base
+ARG PNPM_VERSION
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+WORKDIR /repo
+ENV CI=true
+
+# ---------------- deps ----------------
+FROM base AS deps
+COPY .npmrc .pnpmfile.cjs ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY packages/platform/package.json   ./packages/platform/
+COPY packages/text/package.json       ./packages/text/
+COPY packages/ui/package.json         ./packages/ui/
+COPY packages/widgets/package.json    ./packages/widgets/
+COPY services/accounts-api/package.json   ./services/accounts-api/
+COPY services/agents-api/package.json     ./services/agents-api/
+COPY services/workspaces-api/package.json ./services/workspaces-api/
+COPY services/runtime-api/package.json    ./services/runtime-api/
+COPY services/backoffice-api/package.json ./services/backoffice-api/
+COPY apps/workspace-web/package.json  ./apps/workspace-web/
+COPY apps/backoffice-web/package.json ./apps/backoffice-web/
+
+RUN --mount=type=cache,id=pnpm-store-frontend,target=/repo/.pnpm-store \
+    pnpm install --frozen-lockfile --ignore-scripts
+
+# ---------------- build ----------------
+# URL VITE_* args are NO LONGER baked here — they come at runtime via
+# /config.js (set by frontend-entrypoint.sh from container env vars).
+# Same image works on staging + prod; only the tier's env differs. See
+# docs/specs/FRONTEND-RUNTIME-CONFIG.md.
+FROM deps AS build
+ARG APP_PATH
+
+# SELECTIVE COPY for layer-cache scope. Frontends import:
+#  - @nomik/platform (types-only, needs build for .d.ts)
+#  - @nomik/ui (source-mode, no build step)
+#  - @nomik/widgets (source-mode, via subpath imports e.g.
+#    `@nomik/widgets/connectors/pasteConfig` — package.json exports point
+#    at ./src/* directly; no dist/ needed)
+# They do NOT import the other frontend's source. Old `COPY packages/ + apps/`
+# made any change to one frontend or any package blow away both frontends'
+# cache.
+COPY packages/platform/ ./packages/platform/
+RUN pnpm --filter @nomik/platform run build
+# @nomik/text (MULTILINGUAL) — a BUILT package (tsup → dist), imported by workspace-web's
+# MentionComposer/MessageList/ContextExplorer. Must be staged + built (like platform) or rolldown
+# can't resolve `@nomik/text` and the frontend build fails. (install used --ignore-scripts, so its
+# prepare:tsup didn't run before src was present — we build it explicitly here.)
+COPY packages/text/    ./packages/text/
+RUN pnpm --filter @nomik/text run build
+COPY packages/ui/      ./packages/ui/
+COPY packages/widgets/ ./packages/widgets/
+COPY ${APP_PATH}/ ./${APP_PATH}/
+COPY tsconfig.base.json ./
+
+# Build the target frontend (Vite → dist/). @nomik/ui is source-mode (no build).
+# Heap bump: Vite 8's rolldown bundler OOMs on workspace-web (~4400 modules:
+# mermaid + cytoscape + xterm + monaco). NODE_OPTIONS set BOTH as ENV (parent)
+# AND inline on the RUN line (children that don't inherit ENV — some node-cli
+# wrappers spawn workers via exec rather than fork). 8GB is overkill for any
+# realistic app but cheap inside a build container that's torn down after.
+ENV NODE_OPTIONS=--max-old-space-size=8192
+RUN NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter "./${APP_PATH}" run build
+
+# ---------------- runtime ----------------
+FROM nginx:${NGINX_VERSION} AS runtime
+ARG APP_PATH
+
+# Replace the default site config with a clean SPA config + /healthz stub.
+# No backend proxy in the Nginx layer — frontends call the APIs directly via the
+# VITE_* origins baked above. CORS is enforced on the API side.
+RUN rm /etc/nginx/conf.d/default.conf
+COPY <<'NGINX_CONF' /etc/nginx/conf.d/default.conf
+server {
+    listen       80 default_server;
+    listen       [::]:80 default_server;
+    server_name  _;
+
+    # SPA: serve index.html for any unknown path so client-side routing works.
+    root   /usr/share/nginx/html;
+    index  index.html;
+    try_files $uri $uri/ /index.html;
+
+    # Security: ban .env / dotfiles served by accident.
+    location ~ /\.(?!well-known) { deny all; return 404; }
+
+    # Same-origin Sentry tunnel. frontend-entrypoint.sh writes this at container
+    # start from SENTRY_DSN (a `location = /_sentry_tunnel` that proxies to the
+    # ingest endpoint), so the SPA POSTs envelopes same-origin and ad-blockers
+    # never match the Sentry host. Empty file when no DSN ⇒ no-op. The `.inc`
+    # extension keeps it OUT of nginx's conf.d/*.conf auto-include; only this
+    # explicit include pulls it in, scoped to this server block.
+    include /etc/nginx/conf.d/sentry-tunnel.inc;
+
+    # 🚨 /config.js is the per-deploy RUNTIME config (frontend-entrypoint.sh
+    # writes it from container env: ACCOUNTS_API_URL, etc.). It is NOT a hashed
+    # asset, so it MUST NOT be cached — otherwise a browser/CDN pins a stale copy
+    # (e.g. an old localhost:3101 API base) for a year and every API call breaks
+    # after a tier/env change. Exact-match location wins over the regex below.
+    location = /config.js {
+        add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+        include /etc/nginx/conf.d/security-headers.inc;
+        include /etc/nginx/conf.d/csp.inc;
+        try_files $uri =404;
+    }
+
+    # 🚨 /sw.js is the service worker — the browser re-fetches it to detect a new
+    # version. The .js regex below would pin it `immutable` for a year; the browser
+    # caps the SW-script check at 24h but still respects the header, so a deploy can
+    # take up to a day to reach users and the "New version" prompt never fires. It
+    # must be no-cache (revalidate every load). The PRECACHED chunks it points to are
+    # content-hashed, so they keep the long immutable cache from the regex. Exact-match
+    # wins over the regex. (workbox-<hash>.js is hashed → fine under the regex.)
+    location = /sw.js {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        include /etc/nginx/conf.d/security-headers.inc;
+        include /etc/nginx/conf.d/csp.inc;
+        try_files $uri =404;
+    }
+
+    # Long cache for hashed assets (Vite emits content-hashed filenames).
+    location ~* \.(?:js|css|woff2?|ttf|eot|otf|svg|jpg|jpeg|png|gif|webp|avif|ico|map)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        include /etc/nginx/conf.d/security-headers.inc;
+        include /etc/nginx/conf.d/csp.inc;
+        try_files $uri =404;
+    }
+
+    # index.html stays no-cache so deploys take effect immediately.
+    location = /index.html {
+        add_header Cache-Control "no-store, no-cache, must-revalidate";
+        include /etc/nginx/conf.d/security-headers.inc;
+        include /etc/nginx/conf.d/csp.inc;
+        try_files $uri =404;
+    }
+
+    # Liveness — Coolify + Docker HEALTHCHECK both hit this.
+    location = /healthz {
+        access_log off;
+        return 200 'ok';
+        add_header Content-Type text/plain;
+    }
+
+    # Security response headers. Split into two includes so EVERY response
+    # carries them — even the locations above that define their own add_header.
+    # nginx's add_header is REPLACE-not-merge: a `location` with ANY add_header
+    # does NOT inherit the server-level ones, so a bare server-level block would
+    # silently drop these on /index.html, /config.js, /sw.js and hashed assets
+    # (and the SPA fallback routes THROUGH `location = /index.html`). Hence both
+    # snippets are re-included inside each such location below.
+    #   • security-headers.inc — static set (baked just below).
+    #   • csp.inc — Content-Security-Policy, written per-deploy by
+    #     frontend-entrypoint.sh with connect-src templated from the SAME
+    #     container env that fills /config.js (ACCOUNTS_API_URL …) + the Sentry
+    #     ingest host from SENTRY_DSN, so the policy tracks THIS deploy's real
+    #     API origins (nomik.ai cloud AND OSS self-host on any domain) instead
+    #     of a baked, origin-blind string. script-src is 'self' with NO inline
+    #     allowance — the SPA's only inline <script> (the pre-React loader) was
+    #     externalized to /boot.js. The `.inc` extension keeps both OUT of
+    #     nginx's conf.d/*.conf auto-include; only these explicit includes pull
+    #     them in.
+    include /etc/nginx/conf.d/security-headers.inc;
+    include /etc/nginx/conf.d/csp.inc;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/javascript application/xml application/xml+rss image/svg+xml;
+    gzip_min_length 1024;
+}
+NGINX_CONF
+
+# Static security headers — baked once, included by default.conf at server scope
+# AND inside every location that sets its own add_header (see the REPLACE-not-merge
+# note in default.conf). CSP is NOT here — it's deploy-templated by the entrypoint.
+COPY <<'SEC_HDRS' /etc/nginx/conf.d/security-headers.inc
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(self), microphone=(self), geolocation=()" always;
+add_header Cross-Origin-Opener-Policy "same-origin" always;
+add_header Cross-Origin-Resource-Policy "same-origin" always;
+SEC_HDRS
+
+# Copy the built dist into Nginx's webroot.
+COPY --from=build /repo/${APP_PATH}/dist /usr/share/nginx/html
+
+# Runtime config entrypoint: writes /usr/share/nginx/html/config.js from
+# container env vars before exec'ing nginx. index.html loads /config.js
+# BEFORE the main bundle, so runtimeConfig.ts reads window.__APP_CONFIG__
+# at SPA boot. See docs/specs/FRONTEND-RUNTIME-CONFIG.md.
+COPY infra/docker/frontend-entrypoint.sh /usr/local/bin/frontend-entrypoint.sh
+RUN chmod +x /usr/local/bin/frontend-entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/frontend-entrypoint.sh"]
+
+EXPOSE 80
+
+# Explicit STOPSIGNAL — Docker default is SIGTERM but explicit survives a
+# future nginx base-image change that might alter signal semantics. The
+# entrypoint exec's nginx, so nginx receives the signal directly.
+STOPSIGNAL SIGTERM
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1/healthz | grep -q ok || exit 1

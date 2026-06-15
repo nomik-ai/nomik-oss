@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Vogt;Lena;;;
+FN:Lena Vogt
+ORG:Kleinwerk GmbH
+TITLE:Controller
+EMAIL;TYPE=work:rechnung@kleinwerk.de
+TEL;TYPE=work,voice:+1-415-555-0145
+ADR;TYPE=work:;;Friedrichstraße 12, Berlin 10117
+END:VCARD

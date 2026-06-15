@@ -1,0 +1,257 @@
+# syntax=docker/dockerfile:1.7
+#
+# Shared monorepo Dockerfile for ALL 4 Node backends:
+#   accounts-api · agents-api · workspaces-api · runtime-api
+#
+# Build context: REPO ROOT (so pnpm sees pnpm-workspace.yaml + every package.json).
+# Parametrized by SERVICE_PATH (e.g. services/accounts-api) + SERVICE_PORT.
+#
+# Honors docs/deployment/STAGING-IS-PRODUCTION.md:
+#   - pnpm only (no npm/yarn)
+#   - --frozen-lockfile is mandatory
+#   - tsc -> node dist/server.js (no tsx at runtime)
+#   - non-root nomik:1000 user
+#   - dumb-init wraps the node process
+#   - /health HEALTHCHECK
+#
+# Build (local smoke):
+#   docker build -f infra/docker/Dockerfile.backend \
+#     --build-arg SERVICE_PATH=services/accounts-api \
+#     --build-arg SERVICE_PORT=3101 \
+#     -t nomik/accounts-api:dev .
+
+ARG NODE_VERSION=22-bookworm-slim
+ARG PNPM_VERSION=10.33.0
+
+# ---------------- base ----------------
+FROM node:${NODE_VERSION} AS base
+ARG PNPM_VERSION
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+WORKDIR /repo
+ENV CI=true \
+    PNPM_HOME=/repo/.pnpm-store \
+    PATH=/repo/.pnpm-store:$PATH
+
+# ---------------- deps ----------------
+# Install ALL dependencies (including dev) once, with native build tooling.
+# Subsequent stages reuse this layer.
+FROM base AS deps
+# ca-certificates: bookworm-slim strips the CA bundle per Debian slim policy,
+# so the Sentry CLI (Rust + native-tls) fails to verify https://*.sentry.io
+# during the build stage's sourcemap upload. Reinstall here so every stage
+# that extends deps (incl. build) has a valid trust store.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 make g++ build-essential ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Workspace topology: lockfile + .npmrc + .pnpmfile.cjs (load-bearing — pnpmfile
+# overrides allowBuilds for node-pty/esbuild/etc; lockfile hashes its checksum)
+# + every package.json (no source yet → cacheable).
+COPY .npmrc .pnpmfile.cjs ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY packages/platform/package.json   ./packages/platform/
+COPY packages/ui/package.json         ./packages/ui/
+COPY packages/widgets/package.json    ./packages/widgets/
+COPY packages/skills/package.json     ./packages/skills/
+COPY packages/text/package.json       ./packages/text/
+COPY services/accounts-api/package.json   ./services/accounts-api/
+COPY services/agents-api/package.json     ./services/agents-api/
+COPY services/workspaces-api/package.json ./services/workspaces-api/
+COPY services/runtime-api/package.json    ./services/runtime-api/
+COPY services/backoffice-api/package.json ./services/backoffice-api/
+COPY apps/workspace-web/package.json  ./apps/workspace-web/
+COPY apps/backoffice-web/package.json ./apps/backoffice-web/
+
+# --ignore-scripts: skip prepare/postinstall hooks at this stage — source isn't
+# present yet (only package.json metadata is). All lifecycle work happens in
+# the build stage where source is available.
+RUN --mount=type=cache,id=pnpm-store,target=/repo/.pnpm-store \
+    pnpm install --frozen-lockfile --ignore-scripts
+
+# ---------------- build ----------------
+# SELECTIVE COPY for layer-cache scope. Each COPY layer must invalidate only
+# when its own slice changes — NOT when an unrelated service / app / package
+# does. Old pattern `COPY services/ ./services/` made any change to any
+# service blow away every backend's build cache.
+#
+# Ordering, cheapest invalidation first:
+#  1. packages/platform/ — shared workspace dep imported by all 4 backends.
+#     Changes ~rarely. Build once, cached for every backend build.
+#  2. ${SERVICE_PATH}/   — this service's own source. Changes per commit;
+#     invalidates ONLY this service's image.
+#
+# packages/ui, packages/widgets, apps/, scripts/, other services/ — NOT
+# copied: backends don't import them at build OR runtime (verified by grep).
+# The workspace symlinks in node_modules for those targets stay dangling;
+# harmless because nothing dereferences them.
+FROM deps AS build
+ARG SERVICE_PATH
+ARG SERVICE_PORT
+COPY packages/platform/ ./packages/platform/
+RUN pnpm --filter @nomik/platform run build
+# @nomik/text — zero-dep multilingual primitives (token estimation / Unicode segmentation / script
+# detection). BUILT package (tsup → dist), imported by workspaces-api (web/extract · bodyDistill ·
+# knowledge embeddings) + runtime-api (messaging previews). Build BEFORE the service so its
+# dist/index.{js,d.ts} resolve at the service's tsc + runtime. (Was missed when the dep was added —
+# the dev cutover used tsx, which resolves the workspace source directly; the Docker build does not.)
+COPY packages/text/ ./packages/text/
+RUN pnpm --filter @nomik/text run build
+# @nomik/skills — source-mode workspace dep imported by workspaces-api's
+# SkillSeeder/seed-skills. It reads catalog/*.md at import, so the catalog must
+# ship in the runtime image too — it does, via the build→runtime `/repo` copy.
+# No build step (source-mode, like @nomik/ui). Copied for all backends because
+# the build stage is shared; the others just leave the symlink unused.
+COPY packages/skills/ ./packages/skills/
+COPY ${SERVICE_PATH}/ ./${SERVICE_PATH}/
+
+# runtime-api is the only backend that requires node-pty's native .node
+# binding at runtime. The other three have node-pty in node_modules via the
+# workspace store but never require() it. So we ONLY compile + assert for
+# runtime-api. npm rebuild (not pnpm) is the most reliable way to drive
+# node-gyp through the pnpm-store symlink layout; pnpm rebuild was skipping
+# the script because of --ignore-scripts state from the deps stage.
+RUN if [ "$SERVICE_PATH" = "services/runtime-api" ]; then \
+      cd /repo/node_modules/.pnpm/node-pty@*/node_modules/node-pty && \
+      npm rebuild --build-from-source 2>&1 | tail -25 && \
+      cd /repo && \
+      test -f node_modules/.pnpm/node-pty@*/node_modules/node-pty/build/Release/pty.node || \
+      (echo "ERROR: node-pty native binding missing after rebuild" >&2 && exit 1); \
+    fi
+
+# Build the target service with INCREMENTAL tsc. A per-service BuildKit cache
+# (keyed by SERVICE_PORT — stable + unique per backend, no slash) holds the
+# prior dist incl. its tsconfig.tsbuildinfo. Restore it → recompile ONLY the
+# changed files → save it back. The restore is MANDATORY: tsc --incremental
+# skips re-emitting "unchanged" files, so dist must be pre-populated or the
+# image ships half-empty. dist is compiled JS (small), so the cp is cheap; the
+# win is recompiling a handful of changed files (~10s) instead of the whole
+# service (~45s). Cold cache → safe full build. tsc-alias is idempotent on
+# already-relative imports, so mixing restored + freshly-emitted files is fine.
+# (incremental:true lives in tsconfig.base.json.)
+RUN --mount=type=cache,id=tscinc-${SERVICE_PORT},target=/tscinc \
+    if [ -d /tscinc/dist ]; then rm -rf "${SERVICE_PATH}/dist" && cp -a /tscinc/dist "${SERVICE_PATH}/dist"; fi && \
+    pnpm --filter "./${SERVICE_PATH}" run build && \
+    rm -rf /tscinc/dist && cp -a "${SERVICE_PATH}/dist" /tscinc/dist
+
+# Copy raw .js migrations into dist/. tsc with the default config
+# does NOT process .js files in src/ (allowJs isn't set), so the
+# raw-SQL .js migration files at src/infrastructure/database/migrations/
+# never make it to dist/. The per-container migrate-then-serve entrypoint
+# then fails with ENOENT on "dist/infrastructure/database/migrations".
+#
+# accounts/agents/workspaces/backoffice: migrations live at
+#   src/infrastructure/database/migrations/ → dist/infrastructure/database/migrations/
+# runtime-api: migrations live at SERVICE_PATH/migrations/ (already copied
+#   wholesale via the COPY ${SERVICE_PATH}/ step above), so this RUN is
+#   a no-op for that service — the if-guard skips it cleanly.
+RUN if [ -d ${SERVICE_PATH}/src/infrastructure/database/migrations ]; then \
+      mkdir -p ${SERVICE_PATH}/dist/infrastructure/database && \
+      cp -r ${SERVICE_PATH}/src/infrastructure/database/migrations \
+            ${SERVICE_PATH}/dist/infrastructure/database/migrations && \
+      echo "[build] copied raw .js migrations → dist/infrastructure/database/migrations"; \
+    fi
+
+# ---------------- sentry source-map upload (D-OBS-17c + P4.3) ----------------
+# When SENTRY_AUTH_TOKEN is available, inject debug-ids into the built JS
+# + upload source maps to the per-service Sentry project, then strip .map
+# files from the image (S10 — never ship maps to production).
+#
+# P4.3 fix: SENTRY_AUTH_TOKEN comes from a BuildKit secret mount (NOT a
+# build-arg), so it never appears in image history or any layer. Plain
+# ARGs (SENTRY_ORG/PROJECT/RELEASE/URL) carry only non-secret identifiers
+# and stay as ARGs.
+#
+# Operator/CI passes via:
+#   docker build --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN ...
+# images.yml does this through docker/build-push-action's secrets: input;
+# Coolify-built fallback path picks up the env from the build environment.
+#
+# When the secret is absent (local pnpm build, PR CI without secrets),
+# the conditional no-ops cleanly + still strips .map files for parity.
+#
+# SENTRY_PROJECT is per-service so an accounts-api 500 doesn't cluster
+# with a workspaces-api 500. images.yml threads matrix.name through.
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ARG SENTRY_RELEASE
+ARG SENTRY_URL
+RUN --mount=type=secret,id=sentry_auth_token \
+    cd ${SERVICE_PATH} && \
+    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" && \
+    if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_RELEASE" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then \
+      export SENTRY_AUTH_TOKEN SENTRY_URL="${SENTRY_URL:-https://sentry.io}" && \
+      npx -y @sentry/cli@latest releases new "$SENTRY_RELEASE" \
+        --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" && \
+      npx -y @sentry/cli@latest sourcemaps inject ./dist && \
+      npx -y @sentry/cli@latest sourcemaps upload --release "$SENTRY_RELEASE" \
+        --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" ./dist; \
+    else \
+      echo "[sentry] SENTRY_AUTH_TOKEN secret/SENTRY_RELEASE/ORG/PROJECT not all set — skipping sourcemap upload"; \
+    fi && \
+    find ./dist -name '*.map' -delete
+
+# Note: `releases finalize` + per-tier `deploys new` now live in
+# scripts/deploy/hooks/post-deploy.d/10-sentry-release-finalize.sh — fired
+# AFTER Coolify confirms successful deploy. Pre-2026-05-30 they ran here at
+# build time, which marked releases "shipped" even when Coolify never
+# actually deployed the image. See AUDIT-2026-05-30 follow-up notes.
+
+# ---------------- runtime ----------------
+# Minimal prod image: non-root, dumb-init, healthcheck, node dist/server.js.
+FROM base AS runtime
+ARG SERVICE_PATH
+ARG SERVICE_PORT
+
+ENV NODE_ENV=production \
+    PORT=${SERVICE_PORT} \
+    NODE_OPTIONS=--enable-source-maps
+
+# dumb-init = the PID 1 used in ENTRYPOINT (signal forwarding + zombie reap).
+# ca-certificates = Sentry SDK HTTPS, Postgres TLS etc. tini retained as the
+# fallback PID-1 in case dumb-init ever needs to be swapped out. curl dropped
+# in favor of a node-based HEALTHCHECK (no extra dep, saves ~4 MB per image).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      dumb-init ca-certificates tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && userdel -r node 2>/dev/null || true \
+    && groupadd -r nomik --gid 1000 \
+    && useradd  -r nomik --uid 1000 --gid 1000 --shell /bin/bash --home-dir /repo
+
+# Per-container migrate-then-serve entrypoint. Replaces the old
+# bootstrap-db.sh cross-container migration call that broke when the
+# selective-COPY refactor stopped bundling every service's source into
+# every container. Each backend now owns its own migrations: the wrapper
+# detects dist/infrastructure/database/{run-migrations,migrate}.js and
+# runs it before exec'ing the server. See AUDIT-2026-05-30 follow-up.
+COPY --chmod=755 infra/docker/backend-entrypoint.sh /usr/local/bin/migrate-then-serve.sh
+
+# Copy the built repo wholesale (workspace symlinks + dists). .dockerignore
+# excludes node_modules from the build context, so the only node_modules in
+# the image are the ones pnpm produced inside /repo during the deps stage.
+COPY --from=build --chown=nomik:nomik /repo /repo
+
+USER nomik
+WORKDIR /repo/${SERVICE_PATH}
+
+EXPOSE ${SERVICE_PORT}
+
+# Node-based healthcheck (no curl in the image). Single-shot HTTP GET against
+# /health on the service's own port; exits 0 on 200, 1 otherwise.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD node -e "require('http').get('http://127.0.0.1:'+process.env.PORT+'/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+
+# Explicit STOPSIGNAL so the contract is visible in `docker inspect` and
+# survives a future base-image change. dumb-init reaps zombies + forwards
+# SIGTERM/SIGINT to node, which exits cleanly via installGracefulShutdown.
+STOPSIGNAL SIGTERM
+
+# dumb-init reaps zombies + forwards signals. PORT is set via ENV above; we
+# don't go through `pnpm start` because corepack would try to write to the
+# non-root user's cache at runtime. Doctrine post-2026-05-30: the wrapper
+# runs migrations first (idempotent — already-applied migrations skip via
+# the `migrations` table), then exec's node dist/server.js. A failed
+# migration exits the container, Coolify marks the deploy failed, deploy.sh
+# sees the failure and exits non-zero. No bad code reaches healthy state
+# against a stale schema.
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["/usr/local/bin/migrate-then-serve.sh"]

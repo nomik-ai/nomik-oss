@@ -1,0 +1,13 @@
+# agents-api — per-developer local overrides.
+#
+# Copy to `local.yaml` (git-ignored) to override anything from default.yaml /
+# <env>.yaml on YOUR machine only. Highest-precedence layer. Never commit it.
+#
+#   cp config/local.yaml.example config/local.yaml
+#
+# Example: point at a non-default Postgres port and enable debug logging.
+# logLevel: debug
+# database:
+#   port: 55432
+# peers:
+#   runtimeApiUrl: http://localhost:3104

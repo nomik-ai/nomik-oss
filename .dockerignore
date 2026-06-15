@@ -1,0 +1,81 @@
+# Exclude everything heavy or leaky from Docker build contexts.
+# Repo root is the build context for the shared monorepo Dockerfiles in infra/docker/.
+
+# Node / pnpm
+node_modules
+**/node_modules
+.pnpm-store
+.pnpm-debug.log
+
+# Build output
+dist
+**/dist
+**/build
+**/.next
+**/.vite
+**/.turbo
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Git / IDE / OS
+.git
+.github
+.gitignore
+.gitattributes
+.vscode
+.idea
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# Logs / temp
+*.log
+**/*.log
+logs
+**/logs
+tmp
+**/tmp
+.cache
+
+# Tests / fixtures (kept in image only if explicitly needed; images run prod code)
+**/__tests__
+**/test
+**/tests
+**/*.test.ts
+**/*.spec.ts
+
+# Mock-connector document fixtures (~133MB of PDF/PNG/XLSX/PPTX). Only used when
+# MOCK_CONNECTORS=all (dev/demo); never served in prod (MOCK_CONNECTORS unset).
+# Regenerated on demand by services/workspaces-api/scripts/mock/generate-documents.mjs.
+# Excluded so they never bloat the workspaces-api image or the deploy bundle.
+services/workspaces-api/mock-documents
+
+# Local secrets — NEVER bake into images
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.production.example
+secrets/
+**/secrets/
+staging-secrets.env
+production-secrets.env
+
+# Docker / infra / docs (not needed inside the runtime image)
+Dockerfile*
+**/Dockerfile*
+docker-compose*.yml
+.dockerignore
+docs
+qa
+website
+
+# Sandbox image — built separately on the host, not part of these images
+agent-runtime
+services/runtime-api/docker
+
+# Bootstrap / dev scripts that aren't needed at runtime
+scripts/agents
+scripts/dev

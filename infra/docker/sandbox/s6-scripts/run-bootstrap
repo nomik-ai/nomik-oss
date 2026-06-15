@@ -1,0 +1,16 @@
+#!/command/with-contenv bash
+# Self-authored bootstrap runner — exec'd as the agent user (via s6-setuidgid) from the init oneshot.
+# Env (AGENT_MEMORY, AGENT_ID, PREVIEW_BASE, ANTHROPIC_API_KEY) is inherited. Flock-guarded one-shot;
+# best-effort (never blocks boot, never crashes the container). See AGENT-GRACEFUL-LIFECYCLE.md.
+export HOME=/home/agent
+export DEBIAN_FRONTEND=noninteractive
+AGENT_MEMORY="${AGENT_MEMORY:-/workspace/agent/workspace/.memory}"
+BOOT="$AGENT_MEMORY/bootstrap.sh"
+[ -f "$BOOT" ] || exit 0
+cd /workspace/agent/workspace 2>/dev/null || cd /workspace
+exec 9>"$AGENT_MEMORY/.bootstrap.lock"
+flock -n 9 || { echo '[bootstrap] already running'; exit 0; }
+echo running > "$AGENT_MEMORY/.bootstrap.status"
+date -Iseconds > "$AGENT_MEMORY/.bootstrap.startedAt"
+if bash "$BOOT"; then echo ok > "$AGENT_MEMORY/.bootstrap.status"; else echo "failed ($?)" > "$AGENT_MEMORY/.bootstrap.status"; fi
+date -Iseconds > "$AGENT_MEMORY/.bootstrap.finishedAt"

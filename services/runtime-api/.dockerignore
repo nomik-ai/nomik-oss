@@ -1,0 +1,172 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Environment and secrets
+.env*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.crt
+*.csr
+secrets/
+private-keys/
+
+# Development files
+.git/
+.gitignore
+README.md
+*.md
+docs/
+CHANGELOG*
+AUTHORS*
+CONTRIBUTORS*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.sublime-*
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+logs/
+*.log
+log/
+sandbox-logs/
+agent-logs/
+
+# Test files
+tests/
+test/
+__tests__/
+*.test.js
+*.test.ts
+*.spec.js
+*.spec.ts
+jest.config.js
+jest.*.config.js
+
+# Development tools
+.husky/
+.eslintrc*
+.prettierrc*
+nodemon.json
+tsconfig.json
+.nvmrc
+
+# Docker-specific exclusions
+docker-data/
+docker-volumes/
+container-data/
+.docker/
+
+# Virtualization data
+firecracker-data/
+vm-images/
+kernels/
+rootfs/
+qemu-data/
+libvirt-data/
+
+# Sandbox runtime data
+sandboxes/
+environments/
+sessions/
+workspace-data/
+user-data/
+runtime-cache/
+
+# Bridge agents (keep compiled versions only)
+bridge-agents/src/
+bridge-agents/build/
+bridge-agents/node_modules/
+
+# Container images and builds
+*.img
+*.iso
+*.vmdk
+*.qcow2
+*.raw
+docker-images/
+image-cache/
+
+# Performance and monitoring
+metrics/
+traces/
+profiles/
+performance-logs/
+monitoring-data/
+
+# Security scanning
+security-reports/
+vulnerability-scans/
+
+# Database files (if local)
+*.sqlite
+*.db
+db-data/
+
+# Redis data files
+dump.rdb
+redis-data/
+
+# GRPC generated files
+*.pb.go
+*_grpc.pb.go
+grpc-gen/
+
+# Certificates and keys (development)
+ssl/dev/
+certs/dev/
+ca-certificates/dev/
+
+# Temporary execution data
+tmp-exec/
+temp-containers/
+cleanup-queue/
+
+# System monitoring
+system-metrics/
+resource-usage/
+container-stats/
+
+# Backup files
+*.backup
+*.bak
+*.old
+backups/
+
+# Temp files
+tmp/
+temp/
+.tmp/
+
+# Isolation and security temp files
+chroot-temp/
+namespace-temp/
+seccomp-profiles/temp/
+
+# Build artifacts
+artifacts/
+releases/

@@ -1,0 +1,11 @@
+# Code ownership for the Nomik Community repo.
+# Replace @nomik/maintainers with your GitHub org/team before publishing.
+
+*                                   @nomik/maintainers
+
+# Security-sensitive areas — keep a closer review.
+/packages/platform/src/auth/        @nomik/maintainers
+/packages/platform/src/vault/       @nomik/maintainers
+/.github/                           @nomik/maintainers
+/.gitleaks.toml                     @nomik/maintainers
+/LICENSE                            @nomik/maintainers

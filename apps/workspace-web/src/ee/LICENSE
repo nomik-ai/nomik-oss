@@ -1,0 +1,20 @@
+Nomik Enterprise Edition License
+=================================
+
+Copyright 2026 Nomik. All rights reserved.
+
+The code in this `ee/` directory and its subdirectories is the **Enterprise
+Edition** of Nomik. It is COMMERCIAL software and is NOT covered by the
+repository-root FSL-1.1-ALv2 (core / Community) license.
+
+It ships only in the cloud edition (built with `VITE_EDITION=cloud`, the default).
+An open-source / self-hosted build (`VITE_EDITION=oss`) tree-shakes this directory
+out of the bundle, and the backend independently refuses the corresponding
+commercial endpoints (`assertCloudOnly`).
+
+You may NOT use, copy, modify, distribute, or create derivative works of this
+`ee/` code except under a separate commercial agreement with Nomik.
+
+The exact Enterprise license terms are pending finalization (BUSL-1.1 vs.
+proprietary — see docs/specs/CONSOLE-WORKSPACE-UNIFICATION.md §12.2). Until then,
+treat this directory as all-rights-reserved commercial code.

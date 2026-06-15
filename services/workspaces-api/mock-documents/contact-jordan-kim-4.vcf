@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Kim;Jordan;;;
+FN:Jordan Kim
+ORG:Castello Moda Srl
+TITLE:CEO
+EMAIL;TYPE=work:amministrazione@castellomoda.it
+TEL;TYPE=work,voice:+1-415-555-0144
+ADR;TYPE=work:;;Via Montenapoleone 8, Milano 20121
+END:VCARD

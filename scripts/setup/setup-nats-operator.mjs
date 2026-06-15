@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+// WS-ISO PR4 P3 phase 2 — generate the deployment-root NATS operator + SYS account.
+//
+// Usage:
+//   node scripts/setup-nats-operator.mjs            # idempotent (no-op if operator.jwt exists)
+//   node scripts/setup-nats-operator.mjs --force    # regenerate (destroys every existing account)
+//
+// Writes:
+//   infra/nats/operator.jwt       — public operator JWT (mounted into the nats container).
+//                                   Embeds `system_account: <SYS_PUBKEY>` claim — required for
+//                                   operator-mode broker boot (WS-ISO-NATS-ACCOUNTS.md §"Updated
+//                                   Phase 2a config"). Without it the broker probes the resolver
+//                                   endlessly and exits 1.
+//   infra/nats/operator.seed      — secret seed ("SO…" NKey). Source of authority for signing
+//                                   every workspace account. Treat as a deployment secret.
+//   infra/nats/operator.pub.txt   — public NKey (the "O…" id). Safe to log.
+//   infra/nats/sys.jwt            — SYS account JWT (signed by operator). The broker uses this
+//                                   account for $SYS.> control-plane traffic.
+//   infra/nats/sys.seed           — SYS account NKey seed ("SA…"). Used by workspaces-api to mint
+//                                   a SYS user for $SYS.REQ.CLAIMS.UPDATE / DELETE pushes (GDPR
+//                                   erase pass-2, future workspace-account push pipeline).
+//   infra/nats/sys.pub.txt        — SYS account public NKey ("A…"). Safe to log; matches the
+//                                   `system_account` claim in the operator JWT.
+//   infra/nats/sys.conf           — nats-server config fragment included by nats.conf. Carries
+//                                   the `system_account:` directive + `resolver_preload` entry
+//                                   for SYS so the broker can bootstrap before the URL resolver
+//                                   becomes reachable. Pubkey + JWT regenerate together with the
+//                                   operator, so this file is the single source of "what is SYS".
+//   infra/nats/.env-snippet       — paste-ready env block: operator seed + pubkey, SYS seed + pubkey.
+//
+// Idempotent: re-running with operator.jwt already present prints the existing identity and exits 0.
+// Pass --force to regenerate (destroys every workspace account that was signed by the previous
+// operator — those JWTs will be rejected by the broker after restart and must be re-minted).
+
+import { writeFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generateOperatorWithSystem } from '../../packages/platform/dist/nats-accounts/index.js';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT_DIR = resolve(HERE, '..', '..', 'infra', 'nats');
+const JWT_PATH = `${OUT_DIR}/operator.jwt`;
+const SEED_PATH = `${OUT_DIR}/operator.seed`;
+const PUB_PATH = `${OUT_DIR}/operator.pub.txt`;
+const SYS_JWT_PATH = `${OUT_DIR}/sys.jwt`;
+const SYS_SEED_PATH = `${OUT_DIR}/sys.seed`;
+const SYS_PUB_PATH = `${OUT_DIR}/sys.pub.txt`;
+const SYS_CONF_PATH = `${OUT_DIR}/sys.conf`;
+const ENV_PATH = `${OUT_DIR}/.env-snippet`;
+
+const force = process.argv.includes('--force');
+
+mkdirSync(OUT_DIR, { recursive: true });
+
+if (existsSync(JWT_PATH) && !force) {
+  const pub = existsSync(PUB_PATH) ? readFileSync(PUB_PATH, 'utf8').trim() : '(unknown)';
+  const sysPub = existsSync(SYS_PUB_PATH) ? readFileSync(SYS_PUB_PATH, 'utf8').trim() : '(unknown)';
+  console.log(`✅ operator already exists at ${JWT_PATH}`);
+  console.log(`   operator pub: ${pub}`);
+  console.log(`   sys pub:      ${sysPub}`);
+  console.log(`   to regenerate (DESTROYS every existing workspace account): re-run with --force`);
+  process.exit(0);
+}
+
+const { operator: op, system: sys } = await generateOperatorWithSystem(
+  'agentworkspace-deployment-operator'
+);
+
+writeFileSync(JWT_PATH, op.jwt + '\n', { mode: 0o644 });
+writeFileSync(SEED_PATH, op.seed + '\n', { mode: 0o600 });
+writeFileSync(PUB_PATH, op.publicKey + '\n', { mode: 0o644 });
+writeFileSync(SYS_JWT_PATH, sys.jwt + '\n', { mode: 0o644 });
+writeFileSync(SYS_SEED_PATH, sys.seed + '\n', { mode: 0o600 });
+writeFileSync(SYS_PUB_PATH, sys.publicKey + '\n', { mode: 0o644 });
+
+// nats-server config fragment — included by nats.conf via `include "sys.conf"`.
+// Carries the `system_account:` directive (broker uses this account for $SYS.>)
+// + the `resolver_preload` entry that hands the SYS JWT to the broker at boot
+// (so the URL resolver isn't asked to serve SYS — it only serves workspace
+// accounts). Regenerated atomically with the operator + SYS keys, so the
+// declared pubkey always matches the embedded JWT and the operator's
+// system_account claim.
+const sysConf = [
+  `# Generated by scripts/setup-nats-operator.mjs — DO NOT edit by hand.`,
+  `# Operator+SYS regenerate atomically; this file always matches operator.jwt + sys.jwt.`,
+  ``,
+  `system_account: ${sys.publicKey}`,
+  ``,
+  `resolver_preload: {`,
+  `  ${sys.publicKey}: "${sys.jwt}"`,
+  `}`,
+  ``,
+].join('\n');
+writeFileSync(SYS_CONF_PATH, sysConf, { mode: 0o644 });
+
+const envSnippet = [
+  '# WS-ISO PR4 P3 — NATS operator + SYS account credentials.',
+  '# Add this block to services/workspaces-api/.env and services/runtime-api/.env.',
+  '# The SYS account seed is needed for $SYS.REQ.CLAIMS.UPDATE pushes (workspace-account',
+  '# delivery to the broker) and $SYS.REQ.CLAIMS.DELETE (GDPR erase pass-2).',
+  `NATS_OPERATOR_SEED=${op.seed}`,
+  `NATS_OPERATOR_PUBLIC_KEY=${op.publicKey}`,
+  `NATS_SYS_ACCOUNT_SEED=${sys.seed}`,
+  `NATS_SYS_ACCOUNT_PUBLIC_KEY=${sys.publicKey}`,
+  ''
+].join('\n');
+writeFileSync(ENV_PATH, envSnippet, { mode: 0o600 });
+
+console.log(`🆕 generated NATS operator + SYS account`);
+console.log(`   operator pub: ${op.publicKey}`);
+console.log(`   sys pub:      ${sys.publicKey}`);
+console.log(`   operator JWT: ${JWT_PATH}`);
+console.log(`   sys JWT:      ${SYS_JWT_PATH}`);
+console.log(`   sys.conf:     ${SYS_CONF_PATH}  (included by nats.conf)`);
+console.log(`   env block:    ${ENV_PATH}`);
+console.log('');
+console.log(`Next:`);
+console.log(`  1. Paste the env block into services/workspaces-api/.env and services/runtime-api/.env.`);
+console.log(`  2. Restart the NATS container (docker compose restart nats) so it picks up the new`);
+console.log(`     operator + SYS account.`);
+if (force) {
+  console.log(`  3. ⚠️  --force regenerated the operator. Every pre-existing workspace NATS account`);
+  console.log(`     is now signed by the OLD operator and will be REJECTED by the broker. Re-mint`);
+  console.log(`     by clearing nats_account_* columns in workspace.workspaces — the runtime-api`);
+  console.log(`     pool's findOrMintAccount path will re-issue them on next connection.`);
+}

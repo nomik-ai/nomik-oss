@@ -1,0 +1,619 @@
+# syntax=docker/dockerfile:1.7
+#
+# ── Agent sandbox image — Debian 12 (bookworm) on Node 22 (Active LTS) ────────
+#
+# Per docs/specs/AGENT-RUNTIME/AGENT-IMAGE-DEBIAN-BOOKWORM-MIGRATION.md (v7).
+# This is THE per-agent container image — one running process inside: agent-worker.
+# Everything else (databases / message bus / engines API) is reached out OVER the
+# network via the workspace's shared connectors; the sandbox bakes CLIENTS, never
+# servers. Image is a "workshop" for the agent — apt-baked toolbelt is curated so
+# the agent rarely needs `apt install` mid-turn.
+#
+# Build context = REPO ROOT (the runtime-builder stage COPYs from agent-runtime/).
+# Build command lives in scripts/agents/rebuild-recreate.sh.
+
+# ── runtime builder ──────────────────────────────────────────────────────────
+# Builds the agent-runtime pnpm workspace into dist/*.cjs single-file bundles
+# (tsup → esbuild). The final image COPYs these prebuilt artifacts and never
+# runs `npm install` for our source.
+FROM node:22-bookworm-slim AS runtime-builder
+WORKDIR /build
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+# ── @nomik/text + @nomik/agent-engine (the shared packages) ──
+# agent-worker depends on agent-engine via `link:../../packages/agent-engine` and on @nomik/text via
+# `link:../../packages/text`; agent-engine in turn depends on @nomik/text via `workspace:*`
+# (MULTILINGUAL, AGENT-ENGINE-PACKAGE.md + MULTILINGUAL-ROBUSTNESS.md). From /build/agent-worker those
+# links resolve to /packages/agent-engine and /packages/text — so BOTH are staged at container-root
+# /packages and BUILT before the worker workspace installs (the link/workspace targets must exist AND
+# carry dist; the worker's tsup bundles their dist). A minimal /packages pnpm-workspace lets the
+# isolated install resolve @nomik/text@workspace:* for the engine. @nomik/text builds FIRST (engine
+# imports its dist). devDeps-first layer caches when only source changes; .dockerignore keeps host
+# node_modules/dist out, so the in-image build is hermetic.
+COPY packages/text/package.json         /packages/text/package.json
+COPY packages/agent-engine/package.json /packages/agent-engine/package.json
+RUN printf 'packages:\n  - "text"\n  - "agent-engine"\n' > /packages/pnpm-workspace.yaml
+# --ignore-scripts: @nomik/text has a `prepare: tsup` lifecycle that pnpm would run DURING install —
+# but src/ isn't COPYed yet at this layer (package.json only, for cache), so tsup would fail with "no
+# input files". We build explicitly below after the source COPY, so skipping install-time scripts is
+# correct (and the devDeps here — tsup/tsc — need no postinstall).
+RUN --mount=type=cache,id=pnpm-store-sandbox,target=/root/.local/share/pnpm/store \
+    cd /packages && pnpm install --ignore-scripts
+COPY packages/text         /packages/text
+COPY packages/agent-engine /packages/agent-engine
+RUN cd /packages/text && pnpm build \
+    && test -f /packages/text/dist/index.js \
+    && echo "✅ @nomik/text: dist built"
+RUN cd /packages/agent-engine && pnpm build \
+    && test -f /packages/agent-engine/dist/index.js \
+    && echo "✅ agent-engine: dist built"
+# Lockfile + workspace yaml first so this layer caches when only source changes.
+COPY agent-runtime/pnpm-workspace.yaml agent-runtime/pnpm-lock.yaml agent-runtime/package.json /build/
+COPY agent-runtime/tsconfig.base.json /build/tsconfig.base.json
+COPY agent-runtime/agent-worker/package.json     /build/agent-worker/package.json
+COPY agent-runtime/mcp-agent-server/package.json /build/mcp-agent-server/package.json
+COPY agent-runtime/mcp-server-filesystem/package.json /build/mcp-server-filesystem/package.json
+RUN --mount=type=cache,id=pnpm-store-sandbox,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+# Source + per-package tsup/tsconfig — followed by the build itself.
+COPY agent-runtime/agent-worker     /build/agent-worker
+COPY agent-runtime/mcp-agent-server /build/mcp-agent-server
+COPY agent-runtime/mcp-server-filesystem /build/mcp-server-filesystem
+# D-RFS-2 (2026-05-28) — shared/ holds cross-package source bundled in via relative imports
+# (agent-worker + mcp-agent-server both reference `../../shared/inboxEnvelope` so the inbox-
+# envelope wire contract has one source of truth). Not a workspace package; tsup picks it up
+# via the relative require/import path.
+COPY agent-runtime/shared /build/shared
+RUN pnpm -r run build \
+    && test -f /build/agent-worker/dist/agent-worker.cjs \
+    && test -f /build/agent-worker/dist/render-persona.cjs \
+    && test -f /build/agent-worker/dist/instrument.cjs \
+    && test -f /build/mcp-agent-server/dist/index.cjs \
+    && echo "✅ runtime-builder: 4 dist artifacts present (mcp-shell+skills-server collapsed in P7a+P7b, persistent-daemon retired Phase 1)"
+
+# Source maps — inject debug IDs, upload to Sentry, then delete the .cjs.map files so they
+# never reach the final image. Conditional on SENTRY_AUTH_TOKEN: when unset (local dev / CI
+# without secrets) the inject/upload steps no-op and we still delete the maps.
+ARG SENTRY_AUTH_TOKEN=
+ARG SENTRY_ORG=
+ARG SENTRY_PROJECT=agent-worker
+ARG SENTRY_URL=
+ARG AGENT_RUNTIME_GIT_SHA=unknown
+# Source-map upload is build-time telemetry. It must NEVER fail the image build:
+# a Sentry outage, an expired/under-scoped token, or a wrong-region endpoint
+# (EU orgs ingest on de.sentry.io — the default sentry.io 4xxs) would otherwise
+# break every sandbox deploy. The whole attempt is wrapped in `( … ) || warn`,
+# and SENTRY_URL is exported so the CLI targets the correct region.
+RUN if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ]; then \
+      ( apt-get update >/dev/null && apt-get install -y --no-install-recommends ca-certificates >/dev/null && update-ca-certificates >/dev/null && \
+        pnpm add -g --silent @sentry/cli@^3 && \
+        cd /build/agent-worker && \
+        export SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT && \
+        { [ -z "$SENTRY_URL" ] || export SENTRY_URL; } && \
+        sentry-cli sourcemaps inject ./dist && \
+        sentry-cli sourcemaps upload --release "agent-worker@${AGENT_RUNTIME_GIT_SHA}" ./dist && \
+        echo "✅ Sentry: source maps uploaded for release agent-worker@${AGENT_RUNTIME_GIT_SHA}" ) \
+      || echo "⚠ Sentry: source-map upload failed — continuing (build-time telemetry must not break the image build)"; \
+    else \
+      echo "↩ Sentry: SENTRY_AUTH_TOKEN/SENTRY_ORG unset — source-map upload skipped"; \
+    fi && \
+    rm -f /build/agent-worker/dist/*.cjs.map
+
+# ── cli-binaries: in-stage install (WS-CONTAINER PR4d revisit, 2026-05-25) ──
+# The original PR4d design used a separate cli-binaries builder stage + COPY of
+# /usr/local/lib/node_modules across stages. QA caught this breaking on 2026-05-25:
+# codex's npm-installed-global tree references its platform-specific native binary
+# via a layout that does NOT survive the cross-stage COPY (BuildKit COPY strips
+# internal symlink targets). Rolling
+# back to the in-final-stage install pattern; build-arg pinning kept.
+
+# ── 🐳 Final stage — Debian 12 (bookworm) on Node 22 ─────────────────────────
+# Builder + runtime unified on the same base (D-DEB-9) so native binaries
+# (@sentry/profiling-node) load identically in both stages.
+FROM node:22-bookworm-slim
+
+# Reproducible build timestamps (D-DEB-17). Passed as a --build-arg from the HEAD
+# commit time; BuildKit clamps layer mtimes + the image `created` field at EXPORT
+# from this arg — no in-image ENV needed.
+#
+# 🚨 Do NOT add `ENV SOURCE_DATE_EPOCH`: it bakes the per-commit value into its
+# layer cache key, cascade-invalidating every apt/curl/install layer below it on
+# each commit (the reason the volatile identity block sits at the BOTTOM). Nothing
+# reads it at runtime, so the ARG alone is correct.
+ARG SOURCE_DATE_EPOCH=1
+
+# 🚨 Identity ARG/LABEL/ENV block (AGENT-RUNTIME-IMAGE-VERSIONING.md §4) lives near
+# the BOTTOM of this stage (right before the runtime-builder COPYs), NOT here.
+# Reason: AGENT_RUNTIME_BUILT_AT changes every invocation (date -u in the build
+# script), and any layer that interpolates a volatile ARG poisons every layer
+# below it. Keeping the identity block low confines the per-build invalidation
+# to the final ~5 layers — apt/curl/native-binary installs stay cached cleanly.
+# This made `rebuild-recreate.sh` go from ~3min to ~10s for code-only changes.
+
+# Environment variables for container setup. C.UTF-8 is glibc 2.34+ native
+# (D-DEB-12) — no `locales` package, no `locale-gen` step needed.
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TERM=xterm-256color \
+    AGENT_ID="" \
+    SANDBOX_ID="" \
+    SESSION_ID="" \
+    WORKSPACE_PATH=/workspace \
+    USER_NAME=agent \
+    USER_UID=1000 \
+    USER_GID=1000 \
+    SHELL=/bin/bash \
+    INSTALL_TOOLS=true \
+    CLI_TYPE=claude-code \
+    COLLABORATION_ENABLED=true \
+    TERMINAL_STREAMING_PORT=3001 \
+    CLAUDE_SKIP_ONBOARDING=true \
+    CLAUDE_TEXT_STYLE=1 \
+    ANTHROPIC_MODEL=claude-haiku-4-5-20251001 \
+    ENABLE_PROMPT_CACHING_1H=1
+
+# ── ELEVATED TOOLBELT (D-DEB-19) ─────────────────────────────────────────────
+# The image IS the workshop. An agent fumbling `apt install X` at turn time is
+# a turn lost; bake what an agent reaches for. CLIENTS only — no DB servers
+# (only the agent-worker process runs in this sandbox). Full manifest at
+# /etc/agent-tools.md (D-DEB-21).
+#
+# Cache mounts (D-DEB-10) keep repeated rebuilds fast; --no-install-recommends
+# (D-DEB-11) trims ~80-150 MB of Recommends bloat.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+    # s6-overlay tarball extraction (PID-1 supervision installed below)
+    xz-utils \
+    # Core system tools
+    curl wget git sudo ca-certificates gnupg \
+    # Editors (both — different agents prefer different)
+    vim nano \
+    # Compression + archive
+    unzip zip tar gzip p7zip-full \
+    # Development tools
+    build-essential pkg-config \
+    # Programming languages — Node 22 from base; Python 3.11 here
+    python3 python3-pip python3-venv \
+    # Network / API debugging — `iproute2` (provides `ss`) is load-bearing for the
+    # `serve` tool's localhost-bind check (D-PREVIEW-6 / G-PV-1); without it the
+    # check silently no-ops and 127.0.0.1-only servers get green preview cards.
+    iproute2 netcat-openbsd dnsutils iputils-ping mtr-tiny whois socat \
+    openssh-client openssl \
+    # Process inspection
+    procps psmisc lsof strace file \
+    # Memory allocator — jemalloc replaces glibc ptmalloc2 via LD_PRELOAD below.
+    # Background-purge + 5s decay returns freed pages to the OS after tool spikes
+    # (ffmpeg/pandoc), instead of glibc's "hold forever" arenas.
+    libjemalloc2 \
+    # Shell ergonomics
+    less man-db manpages bc rsync moreutils \
+    # Text / data parsing — load-bearing for agent workflows
+    grep sed gawk jq tree findutils coreutils \
+    libxml2-utils xmlstarlet jc miller pandoc \
+    # Fast search + display (modern replacements for grep/find/cat)
+    ripgrep fd-find bat fzf \
+    # HTTP client
+    httpie \
+    # Database CLIENTS only (no servers — only agent-worker runs here)
+    sqlite3 postgresql-client default-mysql-client redis-tools \
+    # Image / media / documents
+    imagemagick libimage-exiftool-perl ffmpeg poppler-utils \
+    tesseract-ocr tesseract-ocr-eng \
+    # Shell + script tooling
+    shellcheck shfmt
+
+# Debian/Ubuntu ship fd-find as `fdfind` and bat as `batcat` (name-collision policy);
+# symlink to the canonical names every tutorial + agent expects.
+RUN ln -sf /usr/bin/fdfind /usr/local/bin/fd && ln -sf /usr/bin/batcat /usr/local/bin/bat
+
+# GitHub CLI — first-class provider for PR/issue/gist work. apt via the official
+# keyring; pinned arch-aware so x86 and arm64 hosts both build.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y --no-install-recommends gh
+
+# ── apt hygiene — Round 2 Batch 2 (2026-05-29) ───────────────────────────────
+# Agents run `sudo apt install X` mid-turn. Without this, the downloaded .deb
+# files accumulate in /var/cache/apt/archives/ forever — 50-200 MB of dead
+# weight per install on the writable overlay layer. APT::Keep-Downloaded-
+# Packages "false" makes apt delete the .deb immediately after the install
+# transaction succeeds. Standard Debian docker hygiene; zero behavioral change
+# beyond the cleanup. Build-time apt installs above are unaffected — the cache
+# mounts on lines 144-145 handle the build path.
+RUN printf 'APT::Keep-Downloaded-Packages "false";\n' > /etc/apt/apt.conf.d/01-no-cache
+
+# ── Memory tuning — Round 2 Batch 1 (2026-05-29) ─────────────────────────────
+# (a) Resolve libjemalloc2's multiarch path → symlink at a known location so the
+#     LD_PRELOAD env at the bottom of this Dockerfile is arch-independent.
+# (b) Prune /usr/share/locale — we run in C.UTF-8 (set above) and don't consume
+#     gettext message catalogs; keeping only en* + C* saves ~15-25 MB of glibc-
+#     mmaped pages that would otherwise sit in every sandbox's RSS.
+RUN JEMALLOC_PATH="$(dpkg -L libjemalloc2 | grep -E '/libjemalloc\.so\.2$' | head -1)" \
+    && test -f "$JEMALLOC_PATH" \
+    && mkdir -p /usr/local/lib \
+    && ln -sf "$JEMALLOC_PATH" /usr/local/lib/libjemalloc.so.2 \
+    && find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' ! -name 'C*' -exec rm -rf {} + \
+    && echo "✅ jemalloc symlinked from $JEMALLOC_PATH · non-EN locale catalogs pruned"
+
+# ── Single-binary modern CLIs (D-DEB-20) ─────────────────────────────────────
+# yq, git-delta, websocat — not in Debian apt or stale there; pull pinned static
+# binaries, arch-aware. The Dockerfile stays trivially relocatable to a future
+# multi-arch reality via `dpkg --print-architecture` / `uname -m` (D-DEB-18).
+ARG YQ_VERSION=4.44.3
+RUN curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_$(dpkg --print-architecture)" -o /usr/local/bin/yq \
+    && chmod +x /usr/local/bin/yq \
+    && yq --version
+
+ARG DELTA_VERSION=0.18.2
+RUN arch="$(dpkg --print-architecture)" \
+    && curl -fsSL "https://github.com/dandavison/delta/releases/download/${DELTA_VERSION}/git-delta_${DELTA_VERSION}_${arch}.deb" -o /tmp/delta.deb \
+    && dpkg -i /tmp/delta.deb && rm /tmp/delta.deb && delta --version
+
+ARG WEBSOCAT_VERSION=1.13.0
+RUN case "$(uname -m)" in \
+      x86_64) ws_arch="x86_64-unknown-linux-musl" ;; \
+      aarch64) ws_arch="aarch64-unknown-linux-musl" ;; \
+      *) echo "Unsupported arch for websocat: $(uname -m)"; exit 1 ;; \
+    esac \
+    && curl -fsSL "https://github.com/vi/websocat/releases/download/v${WEBSOCAT_VERSION}/websocat.${ws_arch}" -o /usr/local/bin/websocat \
+    && chmod +x /usr/local/bin/websocat \
+    && websocat --version
+
+# Node 22 + npm come from the node:22-bookworm-slim base — no NodeSource install needed (D-DEB-2).
+RUN node --version && npm --version
+
+# SANDBOX-MEMORY-DIET P2 (2026-05-30): strip the upstream Node binary. The node:22-bookworm-slim
+# base ships unstripped (122 MiB with DWARF debug_info AND .symtab). V8 stack-frame symbolization
+# uses V8's own runtime symbolizer, not DWARF — debug info is dead weight at runtime. .symtab is
+# only consumed by gdb / addr2line on a native crash, which is exceptionally rare; we accept
+# function-address-only traces for that case in exchange for ~15 MiB shared resident text saved.
+# Sentry symbolication is unaffected (V8 frames, not ELF symbols).
+RUN BEFORE_KB=$(stat -c %s /usr/local/bin/node) \
+ && strip --strip-all /usr/local/bin/node \
+ && AFTER_KB=$(stat -c %s /usr/local/bin/node) \
+ && echo "✅ node binary fully stripped: ${BEFORE_KB} → ${AFTER_KB} bytes" \
+ && file /usr/local/bin/node \
+ && node --version  # smoke check: binary still runs
+
+# Install pnpm globally — pinned via corepack to match the runtime-builder stage above.
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+
+# Set PNPM environment globally. $PNPM_HOME/bin (with /bin suffix) is where pnpm puts
+# its global package binaries — modern pnpm fails if this isn't in PATH.
+ENV PNPM_HOME="/usr/local/share/pnpm"
+ENV PATH="$PNPM_HOME/bin:$PNPM_HOME:$PATH"
+
+# Global pnpm tools agents reach for. ASK-DEB-3 resolved 2026-05-28:
+#  - KEEP: typescript, prettier (universal)
+#  - DROP: ts-node (Node 22 has --experimental-strip-types)
+#  - DROP: nodemon (Node 22 has --watch)
+#  - DROP: eslint (project-local, not global)
+# ASK-DEB-4 resolved: pnpm globals `nats uuid winston ws` DELETED (dead since cli-less rewrite).
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm add -g typescript prettier
+
+# ── Python tooling via uv (Astral) — D-DEB-3 ─────────────────────────────────
+# uv is a Rust-based pip+pipx replacement, 10-100x faster, native PEP-668 handling.
+# CLI tools → `uv tool install` (pipx-equivalent, isolated venvs on PATH).
+# Library packages → `uv pip install --system --break-system-packages` (system Python,
+# where the Read tool's PDF code expects them).
+ARG UV_VERSION=0.11.16
+RUN curl -fsSL "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh \
+    && mv /root/.local/bin/uv /usr/local/bin/uv \
+    && uv --version
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv tool install ipython \
+    && uv tool install black \
+    && uv tool install flake8 \
+    && uv tool install pytest \
+    && uv tool install yt-dlp
+
+# Symlink uv tool shims into a global PATH location. uv tool puts shims at /root/.local/bin
+# by default; expose under /usr/local/bin so the agent user (and anyone via sudo) can reach them.
+RUN for t in ipython black flake8 pytest yt-dlp; do \
+        if [ -e "/root/.local/bin/$t" ]; then \
+            ln -sf "/root/.local/bin/$t" "/usr/local/bin/$t"; \
+        fi; \
+    done && which ipython black flake8 pytest yt-dlp
+
+# Python web/data library baseline — universal-utility libs baked so most
+# HTTP / HTML / image / data tasks start with `import requests` (not `uv pip install requests`).
+# Heavy libs (pandas, numpy, scipy, polars) deliberately NOT baked — `uv pip install` is fast enough.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --system --break-system-packages \
+        requests httpx beautifulsoup4 lxml Pillow python-dateutil \
+        pyyaml tabulate rich \
+        pymupdf pdfplumber
+
+# ============================================================================
+# CLI BINARIES (post WS-RUNTIME PR4.0, 2026-05-25)
+# Drastically slimmed after the agent-worker engine rewrite removed the runtime
+# dependency on the claude-code + codex CLI binaries (the engines now call the
+# provider APIs directly in-process via raw @anthropic-ai/sdk + openai SDKs).
+# What stays:
+#   • server-filesystem MCP — still consumed by gemini.engine via WORKSPACE_MCP
+#     (gemini doesn't use BUILT_IN_TOOLS yet; that's WS-RUNTIME PR5.0 polish).
+# ============================================================================
+ARG SERVER_FS_VERSION=2025.7.1
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g --no-fund --no-audit \
+        "@modelcontextprotocol/server-filesystem@${SERVER_FS_VERSION}" \
+    && echo "✅ CLI binaries installed: server-filesystem ${SERVER_FS_VERSION}"
+
+# Setup workspace directory
+RUN mkdir -p /workspace && \
+    chmod 755 /workspace
+
+# ============================================================================
+# AGENT RUNTIME ARTIFACTS (WS-CONTAINER PR4b/c / R7)
+# All 5 packages built into single-file CJS bundles by the runtime-builder stage.
+# The final image COPYs only the .cjs outputs; NO node_modules for our source.
+#
+# 🚨 LAYER ORDERING (2026-06-05): the COPY of our .cjs bundles AND the volatile
+# identity ARG/LABEL/ENV block live at the ABSOLUTE BOTTOM of this stage (just
+# above ENTRYPOINT) — NOT here. They used to sit here, but every layer below a
+# per-build ARG (BUILT_AT changes each invocation, GIT_SHA each commit) cache-
+# busts on every build, which dragged the external-SDK npm install + s6-overlay
+# download + user setup into the per-build path (the "reinstalls everything on
+# any edit" pain). Everything in THIS region is cache-stable and stays ABOVE the
+# volatile tail. See the "VOLATILE TAIL" block near ENTRYPOINT for the rationale.
+# ============================================================================
+RUN mkdir -p /app/agent-worker /app/mcp-agent-server
+
+# Sentry + AI SDK runtime deps for the instrument.cjs preload + worker bundle. Kept EXTERNAL
+# from agent-worker.cjs (tsup.config.ts) for two load-bearing reasons:
+#   1. @sentry/node — instrument.cjs init'd the hub against THIS package instance; the worker
+#      bundle's captureException must hit the same hub.
+#   2. AI SDKs — Sentry v10.28+ auto-instruments @anthropic-ai/sdk + openai + @google/genai via
+#      require-in-the-middle, which can only patch modules loaded through Node's require() at
+#      runtime. Bundled = silent no-op (zero gen_ai.* spans).
+# Pure-JS installs (no native binaries except profiling-node's CPU profiler — prebuilds for
+# linux x64/arm64 glibc cover our debian:bookworm final stage).
+# Pinned-version ARGs only — NO volatile identity here, so this heavy install stays cached
+# across commits. SENTRY_RELEASE (which embeds the per-commit GIT_SHA) lives in the bottom
+# identity block; it's a runtime-only ENV and does not affect this layer.
+ENV SENTRY_PROFILER_LOGGING_MODE=lazy
+ARG SENTRY_NODE_VERSION=10.53.1
+ARG ANTHROPIC_SDK_VERSION=0.98.0
+ARG OPENAI_SDK_VERSION=5.0.0
+ARG GOOGLE_GENAI_VERSION=2.6.0
+RUN --mount=type=cache,target=/root/.npm \
+    cd /app/agent-worker && \
+    printf '{"name":"agent-worker-runtime","private":true}\n' > package.json && \
+    npm install --silent --no-fund --no-audit \
+      "@sentry/node@${SENTRY_NODE_VERSION}" \
+      "@sentry/profiling-node@${SENTRY_NODE_VERSION}" \
+      "@anthropic-ai/sdk@${ANTHROPIC_SDK_VERSION}" \
+      "openai@${OPENAI_SDK_VERSION}" \
+      "@google/genai@${GOOGLE_GENAI_VERSION}" && \
+    rm -f package.json package-lock.json && \
+    test -d node_modules/@sentry/node && \
+    test -d node_modules/@sentry/profiling-node && \
+    test -d node_modules/@anthropic-ai/sdk && \
+    test -d node_modules/openai && \
+    test -d node_modules/@google/genai && \
+    echo "✅ Sentry @${SENTRY_NODE_VERSION} + AI SDKs (anthropic ${ANTHROPIC_SDK_VERSION} · openai ${OPENAI_SDK_VERSION} · google ${GOOGLE_GENAI_VERSION}) installed"
+
+# Strip .map source maps from the external SDK installs. The runtime-builder
+# stage (lines 51-69) already uploads + deletes maps for OUR bundles; this
+# extends the same treatment to the npm-installed Sentry/Anthropic/OpenAI/
+# Google SDKs that ship maps in their tarballs. Sentry symbolicates server-
+# side via the uploaded release, so local maps are runtime-dead weight
+# (V8 lazily loads them when a stack trace is walked).
+RUN MAP_COUNT="$(find /app/agent-worker/node_modules -name '*.map' | wc -l)" \
+    && find /app/agent-worker/node_modules -name '*.map' -delete \
+    && echo "✅ stripped $MAP_COUNT source-map files from external SDK node_modules"
+
+# NOTE (2026-06-04): tempting to prune the unused @opentelemetry/instrumentation-* here (the
+# sandbox uses none of pg/mysql/mongo/kafka/graphql/koa/hapi/connect/amqp/knex/tedious/fs/...),
+# but DON'T — `@sentry/node`'s index.js EAGERLY require()s every integration module at import,
+# and each integration top-level-requires its OTel package. `defaultIntegrations:false` only stops
+# them ACTIVATING, not LOADING — so deleting them makes `import '@sentry/node'` (the first line of
+# instrument.cjs, --require'd at worker boot) throw MODULE_NOT_FOUND and crash-loop the worker, DSN
+# or not. Verified 2026-06-04 (instrumentation-fs). The ~1.9 MiB is the unavoidable cost of the SDK;
+# not prunable without stubbing (a hack). Keep all @opentelemetry packages.
+
+# Required runtime directories (memory store + collaboration scratch).
+RUN mkdir -p /app/runtime-enhanced /shared /usr/local/agent-bin
+
+# ── /etc/agent-tools.md (D-DEB-21) ───────────────────────────────────────────
+# The baked toolbelt manifest the persona points the agent at. Lets an agent
+# `cat /etc/agent-tools.md` (one-turn lookup) instead of `apt-cache search` rabbit holes.
+COPY infra/docker/sandbox/agent-tools.md /etc/agent-tools.md
+
+# ── git ergonomics: delta as the default pager (D-DEB-20) ────────────────────
+RUN git config --system core.pager 'delta' \
+    && git config --system interactive.diffFilter 'delta --color-only' \
+    && git config --system delta.navigate true \
+    && git config --system delta.line-numbers true \
+    && git config --system merge.conflictstyle 'zdiff3'
+
+# ============================================================================
+# s6-overlay — PID-1 supervision (docs/specs/AGENT-RUNTIME/AGENT-GRACEFUL-LIFECYCLE.md)
+# Replaces the dumb-init + 290-line agent-entrypoint.sh boot (tail-hold-open,
+# nohup-su-c bash supervisor loops, /tmp pid files, boot.log-grep health). s6
+# supervises the worker + daemon directly: it knows each real pid, sends SIGTERM
+# straight to it on stop (→ the worker's in-process graceful drain), and waits
+# per-service `timeout-kill` before SIGKILL. Battle-tested, declarative, no hacks.
+# ============================================================================
+ARG S6_OVERLAY_VERSION=3.2.3.0
+RUN set -eux; \
+    arch="$(uname -m)"; \
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch.tar.xz" -o /tmp/s6-noarch.tar.xz; \
+    curl -fsSL "https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-${arch}.tar.xz" -o /tmp/s6-arch.tar.xz; \
+    tar -C / -Jxpf /tmp/s6-noarch.tar.xz; \
+    tar -C / -Jxpf /tmp/s6-arch.tar.xz; \
+    rm -f /tmp/s6-noarch.tar.xz /tmp/s6-arch.tar.xz; \
+    test -x /init
+
+# s6-rc service tree: one `init` oneshot (memory + persona + bootstrap kick) and one
+# longrun (`agent-worker`) that drops to the agent user via s6-setuidgid. The init scripts carry
+# the one-time boot logic that used to live in agent-entrypoint.sh phases 1–4. (The standalone
+# `agent-daemon` longrun was retired in SANDBOX-MEMORY-DIET Phase 1; its registry heartbeat +
+# JWT renewal moved into agent-worker on the same NATS connection.)
+# Paths consolidated under infra/docker/sandbox/ (D-DEB-26).
+COPY infra/docker/sandbox/s6-rc.d/   /etc/s6-overlay/s6-rc.d/
+COPY infra/docker/sandbox/s6-scripts/ /etc/s6-overlay/scripts/
+RUN chmod +x /etc/s6-overlay/scripts/* \
+             /etc/s6-overlay/s6-rc.d/agent-worker/run \
+    && echo "✅ s6-overlay ${S6_OVERLAY_VERSION} + s6-rc service tree installed"
+
+# s6 tuning:
+#   S6_BEHAVIOUR_IF_STAGE2_FAILS=2 — if the `init` oneshot fails (missing required env: AGENT_ID /
+#     WORKSPACE_ID / NATS_CREDS), STOP the container (fail-fast; Docker RestartPolicy then recreates).
+#   S6_KILL_GRACETIME=3000 — the FINAL-sweep grace ONLY (after orderly bringdown, s6 TERMs any stray
+#     process then waits this long before KILL). Must stay SHORT: the worker's graceful-drain budget
+#     is the per-service `agent-worker/timeout-kill` (130s), NOT this.
+#   S6_CMD_WAIT_FOR_SERVICES=0 — boot doesn't block on readiness (there is no CMD; s6 just supervises).
+ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2 \
+    S6_KILL_GRACETIME=3000 \
+    S6_CMD_WAIT_FOR_SERVICES=0 \
+    S6_VERBOSITY=1
+
+# Setup optimal bash configuration for streaming
+RUN echo '# Global bash configuration for streaming optimization' >> /etc/bash.bashrc && \
+    echo 'export TERM="xterm-256color"' >> /etc/bash.bashrc && \
+    echo 'export PAGER="less"' >> /etc/bash.bashrc && \
+    echo 'export EDITOR="nano"' >> /etc/bash.bashrc && \
+    echo 'export PYTHONUNBUFFERED=1' >> /etc/bash.bashrc && \
+    echo 'export NODE_ENV=development' >> /etc/bash.bashrc && \
+    echo 'export PATH="/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin:$PATH"' >> /etc/bash.bashrc
+
+# Create agent user. node:22-bookworm-slim ships with a `node` user/group at UID/GID 1000;
+# remove it first so we can claim 1000 for agent (same pattern as workers/voice-worker).
+RUN (userdel -r node 2>/dev/null || true) && \
+    (groupdel node 2>/dev/null || true) && \
+    groupadd -g 1000 agent && \
+    useradd -u 1000 -g 1000 -d /home/agent -s /bin/bash -m agent && \
+    echo "agent ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/agent && \
+    chmod 440 /etc/sudoers.d/agent
+
+# Pre-configure CLI directories for both root and agent user
+RUN mkdir -p /root/.claude /home/agent/.claude /home/agent/.config /home/agent/.openai && \
+    chown -R agent:agent /home/agent/.claude /home/agent/.config /home/agent/.openai && \
+    echo 'export PNPM_HOME="/usr/local/share/pnpm"' >> /home/agent/.bashrc && \
+    echo 'export PATH="$PNPM_HOME:$PATH"' >> /home/agent/.bashrc && \
+    echo 'export CLI_TYPE="${CLI_TYPE:-claude-code}"' >> /home/agent/.bashrc && \
+    echo '# Alias for Claude with bypass permissions (sandboxed environment)' >> /home/agent/.bashrc && \
+    echo 'alias claude="claude --dangerously-skip-permissions"' >> /home/agent/.bashrc && \
+    chown agent:agent /home/agent/.bashrc
+
+# Container healthcheck. The worker writes /tmp/agent-worker.ready when it reaches readiness
+# (NATS up + durable consumer bound + persona loaded). s6 supervises liveness/restart; this
+# gate is purely "did the worker reach ready". Start-period grace covers the pre-ready window.
+# Use printf (not heredoc) — BuildKit 1.7 frontend parses heredocs more strictly than the
+# legacy parser; printf works under both.
+RUN printf '%s\n' \
+    '#!/bin/bash' \
+    '[ -f /tmp/agent-worker.ready ] && exit 0' \
+    'echo "unhealthy: worker not ready (/tmp/agent-worker.ready absent)" >&2' \
+    'exit 1' \
+    > /usr/local/bin/health-check \
+    && chmod +x /usr/local/bin/health-check
+
+# Setup container optimization for streaming
+RUN echo '# Container optimizations' >> /etc/sysctl.conf && \
+    echo 'kernel.pty.max = 1024' >> /etc/sysctl.conf
+
+# Create directories for agent operation
+RUN mkdir -p \
+    /opt/agent/{bin,lib,logs,tmp} \
+    /tmp/agent-fifos \
+    && chown -R agent:agent /opt/agent /tmp/agent-fifos
+
+# Expose ports for terminal streaming and development
+EXPOSE 3000 3001 8000 8080 9000
+
+# Health check — start-period 90s gives the worker time to: render persona,
+# run self-bootstrap, attach to NATS, create JS durable consumer, pull first inbox batch.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+    CMD /usr/local/bin/health-check
+
+# Set working directory to workspace
+WORKDIR /workspace
+
+# Set ownership of workspace to agent user (the memory store lives inside the /workspace/agent bind)
+RUN chown -R agent:agent /workspace
+
+# ── Round 2 Batch 1 — runtime memory tunables (2026-05-29) ───────────────────
+# Set LATE so build-time RUN layers above stay on glibc (build is single-
+# threaded, short-lived — jemalloc adds nothing). Applied at RUNTIME to every
+# supervised process + their node-spawned children (worker, daemon, pandoc,
+# ffmpeg, MCP children, …). Sudo strips LD_PRELOAD for security, so
+# any `sudo apt install X` the agent runs falls back to glibc — fine, those
+# procs are short-lived.
+#
+# LD_PRELOAD: route every malloc through jemalloc instead of glibc ptmalloc2.
+#   Background-purge + 5s decay returns freed pages to the OS after a tool
+#   spike (ffmpeg encode, pandoc convert) instead of
+#   glibc's "hold forever" arenas — directly cuts post-spike RSS.
+# MALLOC_ARENA_MAX: defensive cap for processes that escape LD_PRELOAD (sudo
+#   children). glibc default = 8 × CPUs → up to 64 arenas × ~1-2 MB each.
+# MALLOC_CONF: jemalloc tuning — background thread reclaims, decay both
+#   dirty + muzzy pages after 5s of being unused.
+# UV_THREADPOOL_SIZE: libuv worker pool default = 4 threads × 8 MB stack =
+#   32 MB always-reserved per Node proc. At our 0.5 CPU quota we can't
+#   meaningfully drive > 2 threads; saves ~16 MB on worker + daemon.
+ENV LD_PRELOAD=/usr/local/lib/libjemalloc.so.2 \
+    MALLOC_ARENA_MAX=2 \
+    MALLOC_CONF="background_thread:true,dirty_decay_ms:5000,muzzy_decay_ms:5000" \
+    UV_THREADPOOL_SIZE=2
+
+# ============================================================================
+# 🚨 VOLATILE TAIL (2026-06-05) — everything below rebuilds on (almost) every
+# build, so NOTHING expensive (apt/npm/curl/uv/COPY-from-context) may live here.
+# Two kinds of layer, in order:
+#   1. COPY of OUR .cjs bundles — source-dependent. Busts only when agent-runtime
+#      source changes (→ runtime-builder re-emits the bundles). On a code edit
+#      this is the ONLY work down here, and it's just 4 tiny file copies.
+#   2. Identity ARG/LABEL/ENV — build-dependent. BUILT_AT changes every single
+#      invocation (date -u in rebuild-recreate.sh) and GIT_SHA every commit, so
+#      these layers ALWAYS miss — but they're pure metadata (instant).
+# This is what makes a code-only rebuild ~10s instead of minutes: the apt / uv /
+# pnpm / external-SDK-npm / s6-overlay / user-setup layers all sit ABOVE this
+# tail and stay cached. Do NOT move any install, download, or COPY below here.
+# ============================================================================
+ENV AUTONOMOUS=true
+
+# Our prebuilt CJS bundles (source-dependent). Written into the same /app dirs as
+# the external-SDK node_modules above — different paths, order-independent.
+COPY --from=runtime-builder /build/agent-worker/dist/agent-worker.cjs       /app/agent-worker/agent-worker.cjs
+COPY --from=runtime-builder /build/agent-worker/dist/render-persona.cjs     /app/agent-worker/render-persona.cjs
+COPY --from=runtime-builder /build/agent-worker/dist/instrument.cjs         /app/agent-worker/instrument.cjs
+COPY --from=runtime-builder /build/mcp-agent-server/dist/index.cjs          /app/mcp-agent-server/index.cjs
+RUN echo "✅ agent-runtime: 4 dist artifacts COPYed (mcp-shell+skills-server collapsed in P7a+P7b, persistent-daemon retired Phase 1)"
+
+# Identity baked at build time per AGENT-RUNTIME-IMAGE-VERSIONING.md §4, via two
+# vehicles driven by the same three ARGs: OCI LABELs (host reads them with
+# `docker inspect`, no container entry) + in-container ENV (the worker's canonical
+# self-identity read on boot, §5). These interpolate per-build ARGs, so they are
+# the LAST instructions in the stage — any heavy layer below a volatile ARG would
+# cache-bust on every build (the bug this ordering fixes).
+ARG AGENT_RUNTIME_SEMVER=0.0.0
+ARG AGENT_RUNTIME_GIT_SHA=unknown
+ARG AGENT_RUNTIME_BUILT_AT=1970-01-01T00:00:00Z
+LABEL maintainer="AgentWorkspace Team"
+LABEL description="AgentWorkspace agent sandbox (Debian 12 bookworm, Node 22 LTS)"
+LABEL org.opencontainers.image.title="agentworkspace-sandbox"
+LABEL org.opencontainers.image.version="${AGENT_RUNTIME_SEMVER}"
+LABEL org.opencontainers.image.revision="${AGENT_RUNTIME_GIT_SHA}"
+LABEL org.opencontainers.image.created="${AGENT_RUNTIME_BUILT_AT}"
+LABEL org.opencontainers.image.source="https://github.com/GabKlein/agents-v2"
+ENV AGENT_RUNTIME_SEMVER="${AGENT_RUNTIME_SEMVER}" \
+    AGENT_RUNTIME_GIT_SHA="${AGENT_RUNTIME_GIT_SHA}" \
+    AGENT_RUNTIME_BUILT_AT="${AGENT_RUNTIME_BUILT_AT}"
+# SENTRY_RELEASE embeds the per-commit GIT_SHA — placed HERE (not by the SDK
+# install above) so it can't cache-bust that heavy layer. Runtime-only ENV.
+ENV SENTRY_RELEASE="agent-worker@${AGENT_RUNTIME_GIT_SHA}"
+
+# PID 1 = s6-overlay's /init. It reaps zombies, runs the s6-rc service tree (init oneshot →
+# worker/daemon longruns), forwards SIGTERM to each supervised service directly on stop, and
+# waits per-service `timeout-kill` for the worker's graceful drain before SIGKILL. No CMD: s6
+# keeps the container alive by supervising; the PTY escape-hatch attaches via `docker exec`.
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/init"]

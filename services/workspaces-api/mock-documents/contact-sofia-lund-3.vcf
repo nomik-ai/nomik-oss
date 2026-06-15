@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Lund;Sofia;;;
+FN:Sofia Lund
+ORG:Nimbus Data
+TITLE:Support Lead
+EMAIL;TYPE=work:billing@nimbusdata.com
+TEL;TYPE=work,voice:+1-415-555-0143
+ADR;TYPE=work:;;500 Cloud Ave, Seattle, WA 98109
+END:VCARD

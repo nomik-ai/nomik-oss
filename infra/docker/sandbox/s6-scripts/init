@@ -1,0 +1,62 @@
+#!/command/with-contenv bash
+# s6-overlay oneshot — one-time container init (docs/specs/AGENT-RUNTIME/AGENT-GRACEFUL-LIFECYCLE.md).
+# Replaces phases 1–4 of the retired 290-line agent-entrypoint.sh. Runs as ROOT (s6 stage 2); the
+# longrun run-scripts drop to the agent user via s6-setuidgid. Fail-fast on missing required env
+# (matches the old require_env; surfaces via S6_BEHAVIOUR_IF_STAGE2_FAILS=2 → container stops).
+set -euo pipefail
+
+: "${AGENT_ID:?FATAL boot: AGENT_ID required}"
+: "${WORKSPACE_ID:?FATAL boot: WORKSPACE_ID required}"
+: "${NATS_CREDS:?FATAL boot: NATS_CREDS required}"
+
+AGENT_MEMORY="${AGENT_MEMORY:-/workspace/agent/workspace/.memory}"
+USER_NAME="${USER_NAME:-agent}"
+USER_UID="${USER_UID:-1000}"
+USER_GID="${USER_GID:-1000}"
+HOME_AGENT="/home/${USER_NAME}"
+WORKDIR="/workspace/agent/workspace"
+
+# 1. Memory + durable transcript store (host-bound → resume survives recreate). The Claude native
+#    transcript dir is symlinked into the durable store so `resume` + the Context Explorer work.
+mkdir -p "$WORKDIR" "$AGENT_MEMORY/sessions" "$AGENT_MEMORY/claude-projects" "$HOME_AGENT/.claude"
+ln -sfn "$AGENT_MEMORY/claude-projects" "$HOME_AGENT/.claude/projects"
+rm -f /tmp/agent-worker.ready   # readiness marker is per-container; /tmp is ephemeral, but be explicit
+chown -h "$USER_UID:$USER_GID" "$HOME_AGENT/.claude/projects" 2>/dev/null || true
+chown -R "$USER_UID:$USER_GID" "$HOME_AGENT/.claude" "$AGENT_MEMORY" 2>/dev/null || true
+
+# 1b. Seed the agent API token into a tmpfs file the WORKER renews in place
+#     (G-SM-11, docs/specs/SESSION-MANAGEMENT.md §11). Every in-container process
+#     reads the CURRENT token from here via getAgentToken(); the worker re-mints
+#     over NATS (t.<ws>.agents.jwtctl) and atomically rewrites it before the 24h
+#     token expires. The dir is owned by the agent user so the worker can replace
+#     the file (temp+rename) without root. (Renewal moved from persistent-daemon
+#     into agent-worker in SANDBOX-MEMORY-DIET Phase 1, 2026-05-30.)
+TOKEN_FILE="${AGENT_API_TOKEN_FILE:-/run/agent/api-token}"
+mkdir -p "$(dirname "$TOKEN_FILE")"
+if [ -n "${AGENT_API_TOKEN:-}" ]; then
+  printf '%s' "$AGENT_API_TOKEN" > "$TOKEN_FILE"
+fi
+chown -R "$USER_UID:$USER_GID" "$(dirname "$TOKEN_FILE")" 2>/dev/null || true
+chmod 700 "$(dirname "$TOKEN_FILE")" 2>/dev/null || true
+chmod 600 "$TOKEN_FILE" 2>/dev/null || true
+
+# 2. Persona → AGENTS.md (engine-agnostic context file the worker AND runtime-api both read). The
+#    worker also renders its own system prompt in-process; this file is the on-disk mirror.
+RENDER=/app/agent-worker/render-persona.cjs
+if [ -f "$RENDER" ]; then
+  ctx="$(AGENT_MEMORY="$AGENT_MEMORY" node "$RENDER" 2>/dev/null || true)"
+  if [ -n "$ctx" ]; then
+    printf '%s\n' "$ctx" > "$WORKDIR/AGENTS.md"
+    chown "$USER_UID:$USER_GID" "$WORKDIR/AGENTS.md" 2>/dev/null || true
+  fi
+fi
+
+# 3. Self-authored bootstrap — best-effort, non-blocking, flock-guarded one-shot. Backgrounded as the
+#    agent user; the runner reads its env (inherited) and writes status markers under $AGENT_MEMORY.
+if [ -f "$AGENT_MEMORY/bootstrap.sh" ]; then
+  AGENT_MEMORY="$AGENT_MEMORY" AGENT_ID="$AGENT_ID" PREVIEW_BASE="${PREVIEW_BASE:-}" \
+  ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
+    s6-setuidgid "$USER_NAME" /etc/s6-overlay/scripts/run-bootstrap >"$AGENT_MEMORY/bootstrap.log" 2>&1 &
+fi
+
+echo "[s6 init] ready — memory + persona done; bootstrap kicked (non-blocking)"

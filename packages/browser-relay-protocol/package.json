@@ -1,0 +1,33 @@
+{
+  "name": "@nomik/browser-relay-protocol",
+  "version": "1.0.0",
+  "description": "BROWSER-EXTENSION-RELAY wire contract shared by the Nomik Bridge extension and runtime-api: the RelayFrame union, CDP framing helpers, and the classifyCdp() deny-list enforced at BOTH the server broker and on-device (defense in depth). Zero runtime deps — runs in a browser service worker and in Node.",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "test:classify-parity": "node --import tsx --test test/*.test.ts",
+    "prepare": "tsc -p tsconfig.json"
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "catalog:"
+  }
+}

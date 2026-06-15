@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Reyes;Dana;;;
+FN:Dana Reyes
+ORG:Acme Robotics
+TITLE:AP Manager
+EMAIL;TYPE=work:ap@acme.io
+TEL;TYPE=work,voice:+1-415-555-0140
+ADR;TYPE=work:;;1200 Innovation Way, Austin, TX 78701
+END:VCARD

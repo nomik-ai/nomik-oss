@@ -1,0 +1,27 @@
+# Laid down as the OSS export's .gitignore by export.sh (NOT copied from the live repo).
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.turbo/
+
+# Secrets / local env — never commit. Templates/examples DO ship.
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.seed
+*.jwt
+*.creds
+*.p12
+*.pfx
+secrets.json
+
+# Operator-only publish runbook — local helper, never part of the public repo.
+PUBLISH-TO-GITHUB.md
+
+# OS / editor cruft
+.DS_Store
+*.log

@@ -1,0 +1,4 @@
+# accounts-api — development overrides (APP_ENV=dev / NODE_ENV!=production).
+# The localhost-friendly base already lives in default.yaml, so this layer is
+# intentionally thin. Add dev-only overrides here; per-developer tweaks go in
+# the git-ignored local.yaml.

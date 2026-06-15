@@ -1,0 +1,69 @@
+{
+  "name": "@agentworkspace/agents-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgentWorkspace Agent Service - AI Agent Orchestration & Code Generation Engine",
+  "main": "src/server.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
+    "start": "PORT=3102 node dist/server.js",
+    "predev": "node ../../scripts/dev/free-port.mjs 3102",
+    "dev": "PORT=3102 tsx --watch src/server.ts",
+    "dev:ci": "PORT=3102 tsx src/server.ts",
+    "type-check": "tsc --noEmit",
+    "migrate": "tsx src/infrastructure/database/run-migrations.ts",
+    "migrate:rollback": "tsx src/infrastructure/database/run-migrations.ts rollback",
+    "test:agents-state": "tsx test/agents-state-machine-test.ts",
+    "test:agent-edit-identity": "tsx --test test/agent-edit-identity-test.ts",
+    "test:agent-lifecycle": "tsx --test test/agent-lifecycle-test.ts",
+    "test:agent-skills": "tsx --test test/agent-skills-test.ts",
+    "test:agent-external-link": "tsx --test test/agent-external-link-test.ts",
+    "test:org-fleet-rollup": "tsx --test test/org-fleet-rollup-test.ts",
+    "test:create-external-agent": "tsx --test test/create-external-agent-test.ts",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write src/**/*.{ts,json}",
+    "test": "tsx --test $(find test -name '*-test.ts')",
+    "test:start-external-agent": "tsx --test test/start-external-agent-test.ts"
+  },
+  "keywords": [
+    "ai-agents",
+    "microservices",
+    "nodejs"
+  ],
+  "author": "AgentWorkspace AI Team",
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9"
+  },
+  "dependencies": {
+    "@nomik/platform": "workspace:*",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "catalog:",
+    "express-async-errors": "^3.1.1",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "catalog:",
+    "pg": "catalog:",
+    "uuid": "catalog:",
+    "winston": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.7.5",
+    "@types/cors": "^2.8.17",
+    "@types/express": "catalog:",
+    "@types/jsonwebtoken": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "@types/uuid": "catalog:",
+    "eslint": "^8.57.0",
+    "nodemon": "^3.1.0",
+    "prettier": "^3.2.5",
+    "tsx": "^4.7.2",
+    "typescript": "catalog:",
+    "tsc-alias": "^1.8.10"
+  }
+}

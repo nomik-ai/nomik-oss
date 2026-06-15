@@ -1,0 +1,15 @@
+From: security@northwind.example
+To: leadership@northwind.example
+Subject: Vendor security review — analytics vendor flagged
+Date: Fri, 30 May 2026 16:20:00 -0700
+Message-ID: <9e01a639058fbaea@northwind.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Team,
+
+The vendor security review is complete. Summary: the CRM and email provider are approved. The analytics vendor is FLAGGED — no EU data residency available — so we should not route EU PII to it until residency ships.
+
+Full write-up is in the Vendor Security Review doc. Decision needed by Friday.
+
+Marcus

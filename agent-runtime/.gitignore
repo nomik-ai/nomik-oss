@@ -1,0 +1,7 @@
+# Build outputs (tsup) and per-package install state — never committed.
+# pnpm-lock.yaml IS committed so the runtime-builder Docker stage gets a
+# deterministic install.
+dist/
+node_modules/
+*.tsbuildinfo
+.DS_Store

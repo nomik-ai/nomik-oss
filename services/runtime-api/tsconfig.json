@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": "./src",
+    "paths": {
+      "@domain/*": ["./domain/*"],
+      "@application/*": ["./application/*"],
+      "@infrastructure/*": ["./infrastructure/*"],
+      "@presentation/*": ["./presentation/*"],
+      "@config/*": ["./config/*"],
+      "@utils/*": ["./utils/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "src/infrastructure/pty/NodePtyService.ts",
+    "src/infrastructure/pty/PtyService.ts",
+    "src/infrastructure/terminal/UniversalTerminalService.ts",
+    "src/infrastructure/repositories/InMemorySandboxRepository.ts",
+    "src/infrastructure/socketio/SocketioTerminalService.ts",
+    "simple-server.js"
+  ]
+}

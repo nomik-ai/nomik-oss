@@ -1,0 +1,24 @@
+{
+  "name": "@nomik/runtime-mcp-server-filesystem",
+  "version": "2026.1.14-vendored",
+  "private": true,
+  "type": "module",
+  "description": "Vendored fork of @modelcontextprotocol/server-filesystem@2026.1.14 refactored to expose createFilesystemServer(allowedDirs) for MCP-IN-PROCESS-COLLAPSE Phase 7c. Stdio bin path preserved. Upstream pin recorded in UPSTREAM.md.",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "bin": {
+    "mcp-server-filesystem": "src/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "diff": "^5.2.0",
+    "minimatch": "^10.0.1",
+    "zod": "^3.24.1"
+  }
+}

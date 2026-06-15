@@ -1,0 +1,57 @@
+From ap@acme.io Mon Jun 01 09:00 2026
+From: ap@acme.io
+To: billing@northwind.example
+Subject: Re: Invoice INV-2006 — payment timing
+Date: Tue, 03 Jun 2026 09:14:00 -0700
+
+Hi,
+
+Thanks for the reminder. Invoice INV-2006 for $4,800.00 is approved and will go out in our next ACH run on June 6th. Sorry for the delay — it was held up in our switch to a new AP system.
+
+Can you confirm the remittance email so the payment advice reaches the right inbox?
+
+Best,
+Dana — Acme Robotics AP
+
+From billing@northwind.example Tue Jun 02 09:01 2026
+From: billing@northwind.example
+To: ap@acme.io
+Subject: Invoice INV-2006 is 15 days overdue
+Date: Mon, 02 Jun 2026 08:00:00 -0700
+
+Hello Acme Robotics,
+
+Our records show invoice INV-2006 ($4,800.00, dated 2026-04-18, Net 30) is now 15 days past due. Please arrange payment at your earliest convenience.
+
+If payment is already in flight, kindly disregard this notice and send the remittance advice.
+
+Thank you,
+Northwind Trading Co — Accounts Receivable
+
+From security@northwind.example Wed Jun 03 09:02 2026
+From: security@northwind.example
+To: leadership@northwind.example
+Subject: Vendor security review — analytics vendor flagged
+Date: Fri, 30 May 2026 16:20:00 -0700
+
+Team,
+
+The vendor security review is complete. Summary: the CRM and email provider are approved. The analytics vendor is FLAGGED — no EU data residency available — so we should not route EU PII to it until residency ships.
+
+Full write-up is in the Vendor Security Review doc. Decision needed by Friday.
+
+Marcus
+
+From noreply@stripe.example Thu Jun 04 09:03 2026
+From: noreply@stripe.example
+To: billing@northwind.example
+Subject: Your payout of $12,480.00 is on the way
+Date: Thu, 29 May 2026 02:00:00 -0700
+
+Hi Northwind Trading Co,
+
+A payout of $12,480.00 has been initiated to your bank account ending 1234 and should arrive within 2 business days.
+
+This payout covers 38 charges less refunds and fees. A detailed breakdown is attached as a CSV.
+
+— Stripe

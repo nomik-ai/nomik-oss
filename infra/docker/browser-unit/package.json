@@ -1,0 +1,23 @@
+{
+  "name": "@nomik/browser-unit",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "BROWSER-CONTROL browser unit: headless Chromium (CDP loopback) behind a forced egress proxy + the Policy Broker as the sole externally-reachable surface. Runs per-agent under gVisor (runsc). Standalone package — NOT a pnpm-workspace member.",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --import tsx --test test/*.test.ts",
+    "start": "node dist/index.js",
+    "start:device": "node dist/device-main.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

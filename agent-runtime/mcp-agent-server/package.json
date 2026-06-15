@@ -1,0 +1,42 @@
+{
+  "name": "@nomik/runtime-mcp-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Squad MCP server — agent-to-agent messaging, board, channels, KB tools. Bundled to dist/index.cjs by tsup. (persistent-daemon retired in SANDBOX-MEMORY-DIET Phase 1 — registry heartbeat + JWT renewal moved into agent-worker.)",
+  "main": "dist/index.cjs",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "type-check": "tsc --noEmit",
+    "test:widgets": "node --test test-widgets.mjs",
+    "test:message-audience-mirror": "tsx --test test/message-audience-mirror-test.ts",
+    "test:oracle-tools": "node --test test-oracle-tools.mjs",
+    "test:connectors-registry": "node --test test-connectors-registry.mjs",
+    "test:transport-resilience": "node --test test-transport-resilience.mjs",
+    "test:connector-plane-contract": "node --import=tsx --test test-connector-plane-contract.mjs",
+    "test:continuation-flow": "node --import=tsx --test test-continuation-flow.mjs",
+    "test:continuation-delivery": "node --import=tsx --test test-continuation-delivery.mjs",
+    "test:gotcha-merge": "node --import=tsx --test test-gotcha-merge.mjs",
+    "test:tool-error-envelope": "node ../../scripts/audit/tool-error-envelope.mjs",
+    "test:parse-or-error": "tsx --test test/parse-or-error-taxonomy-test.ts",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "nats": "^2.29.3",
+    "uuid": "9.0.1",
+    "winston": "3.13.0",
+    "yaml": "^2.6.1",
+    "zod": "^3.24.1",
+    "zod-to-json-schema": "^3.24.6"
+  },
+  "devDependencies": {
+    "@types/uuid": "^9.0.8"
+  }
+}

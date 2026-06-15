@@ -1,0 +1,19 @@
+# gitleaks config for the Nomik OSS export (ships in the public repo for its CI).
+# Extends the default rules; allowlists ONLY obviously-fake test fixtures by stopword
+# so a REAL secret — even inside a test file — is still flagged.
+title = "Nomik OSS"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test-fixture dummies (Stripe test-mode tokens, sequential placeholders, idempotency keys) — not real secrets."
+# A finding is ignored only if its matched value contains one of these markers.
+stopwords = [
+  "_test_",            # Stripe test-mode: rk_test_, rt_test_, whsec_test_, …
+  "1234567890abcdef",  # sequential placeholder (sentry-scrub test fixture)
+  "0123456789abcdef",  # sequential placeholder (webhook-secret test fixture)
+  "genesis-",          # idempotency-key fixtures (not credentials)
+  "abc123",            # dummy oauth token in connector test stubs
+  "example.com",       # scrubbed demo emails
+]

@@ -1,0 +1,305 @@
+@import "tailwindcss";
+
+/* T5 "Full Tape Brand" — workspace-web Tier-3 surfaces.
+   Tier 1/2 + shared Tailwind wiring (colors, radii, shadows, fonts) all live
+   in ONE source: @nomik/ui/tokens.css. Apps only declare Tier-3 surfaces that
+   are genuinely per-app (sidebar/composer/mention/terminal here; chart palette
+   in console-web). */
+@import "@nomik/ui/tokens.css";
+
+/* Scan the shared UI package so primitives' class names land in the build.
+   Path is relative to THIS file (src/index.css), so 3 levels up to the repo
+   root. console-web's mirror needs 4 (its CSS lives one directory deeper). */
+@source "../../../packages/ui/src/**/*.{ts,tsx}";
+
+/* Dark is the shipped mode. Light is opt-in via <html data-theme="light">
+   (stub lives in tokens.css). */
+
+/* App-local Tier 3 surfaces — warm near-black brand chrome (T5). */
+:root {
+  --mention-foreground: var(--brand);     /* cyan mention pill text (was blurple) */
+
+  /* Message feed / canvas — warm near-black #0f0d12 (T5 --surface-0), NOT the
+     old cool Slack gray #212428. References tier-2 --surface-0 which flips
+     correctly (paper-300 cream in light mode). */
+  --background: var(--surface-0);
+
+  /* --sidebar / --sidebar-* / --channel-header are FULLY OWNED by
+     @nomik/ui/tokens.css (dark `:root` lines 248-258 + light
+     `[data-theme="light"]` lines 490-496). Do NOT redeclare them here —
+     duplicating with tier-1 refs (e.g. var(--gray-850)) pins the value
+     to one mode and breaks the light theme. The values in tokens.css
+     already encode the "rail brighter than canvas in dark, rail warmer
+     than canvas in light" hierarchy for both modes. */
+
+  --composer:                      var(--fill-1);
+
+  /* Hero surfaces carry the paper grain (T5 signature texture). Apply
+     `background-image: var(--grain-hero)` via the `.grain-hero` utility on
+     hero ApprovalCards / sidebar head — never the whole canvas. */
+
+  /* Terminal palette — T5 spectrum + cyan cursor (was blurple).
+     useXterm.ts reads these via getComputedStyle at init. */
+  --terminal-background: var(--gray-950);                /* deeper than canvas */
+  --terminal-foreground: var(--gray-100);
+  --terminal-cursor:     var(--brand);                   /* cyan cursor */
+  --terminal-selection:  rgb(34 211 238 / .28);          /* cyan-tinted selection */
+  --terminal-black:      var(--gray-700);                /* warm #251b29 */
+  --terminal-red:        var(--negative);                /* true red */
+  --terminal-green:      var(--positive);
+  --terminal-yellow:     var(--warning-color);
+  --terminal-blue:       var(--brand);                   /* cyan */
+  --terminal-magenta:    var(--consequential);           /* #d61f9c — I1 diagonal */
+  --terminal-cyan:       var(--signature);               /* teal */
+  --terminal-white:      var(--gray-100);
+
+  /* Terminal geometry — single source for font/scrollbar tweaks. */
+  --terminal-font-size:        14px;
+  --terminal-line-height:      1.4;
+  --terminal-scrollbar-width:  8px;
+  --terminal-scrollbar-radius: 4px;
+}
+
+/* Terminal stays DARK in light mode — terminals are a universal dark
+   convention (every IDE, every shell, every CI viewer). Re-pin the four
+   tokens whose Tier-2 sources flip in light (--negative, --positive,
+   --warning-color) so the ANSI palette keeps its high-contrast dark-bg
+   tuning. The other terminal colors reference tokens whose dark/light
+   values are identical (--brand cyan-500, --consequential magenta-500,
+   --signature teal-400), so they inherit safely. */
+[data-theme="light"] {
+  --terminal-red:    var(--red-500);
+  --terminal-green:  var(--green-400);
+  --terminal-yellow: var(--amber-400);
+  --terminal-black:  var(--gray-700);
+}
+
+@theme inline {
+  /* Only app-specific Tailwind wiring — generic is in @nomik/ui/tokens.css. */
+  --color-composer: var(--composer);
+  --color-mention-foreground: var(--mention-foreground);
+
+  /* Sidebar surfaces (workspace-web's left rail). */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-channel-header: var(--channel-header);
+
+  /* Terminal palette as Tailwind colors (used by .terminal-container CSS below
+     and utilities like `bg-terminal-background`). */
+  --color-terminal-background: var(--terminal-background);
+  --color-terminal-foreground: var(--terminal-foreground);
+  --color-terminal-cursor: var(--terminal-cursor);
+  --color-terminal-selection: var(--terminal-selection);
+  --color-terminal-black: var(--terminal-black);
+  --color-terminal-red: var(--terminal-red);
+  --color-terminal-green: var(--terminal-green);
+  --color-terminal-yellow: var(--terminal-yellow);
+  --color-terminal-blue: var(--terminal-blue);
+  --color-terminal-magenta: var(--terminal-magenta);
+  --color-terminal-cyan: var(--terminal-cyan);
+  --color-terminal-white: var(--terminal-white);
+
+  /* Custom keyframes + animations — Radix accordion + xterm cursor. */
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-terminal-cursor: terminal-cursor 1s infinite;
+  /* Subtle fade-rise — staggered list reveals + the recipe-preview cross-fade. */
+  --animate-rise-in: rise-in 0.22s var(--ease-out) both;
+
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes accordion-down {
+    from { height: 0; }
+    to { height: var(--radix-accordion-content-height); }
+  }
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height); }
+    to { height: 0; }
+  }
+  @keyframes terminal-cursor {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+  }
+  /* Chat streaming typing indicator — see .streaming-md below (DESIGN_SYSTEM.md §5 motion). */
+  @keyframes typing-dots {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.8; }
+  }
+}
+
+/* D-RFS-1 streaming typing indicator (DESIGN_SYSTEM.md §5 motion) — the chat analogue of the
+   xterm cursor. A pseudo-element on the LAST top-level text block of a streaming ChatMarkdown,
+   so the ellipsis rides the text baseline inline at the exact point where tokens are appearing
+   (a sibling element after the markdown root is block-level and always wraps to its own line —
+   the old caret bug). Non-prose tails (code cards, diagrams, images) skip it: injecting dots
+   inside a <pre>/svg surface reads as content corruption, and the growing text is its own cue. */
+.streaming-md > div:last-child:not(:has(pre, svg, img, table))::after {
+  content: '· · ·';
+  margin-left: 0.4em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  animation: typing-dots 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .streaming-md > div:last-child:not(:has(pre, svg, img, table))::after {
+    animation: none;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* T5: Montserrat ExtraBold display for headings + the wordmark lockup.
+     Falls back to the system stack via --font-display if Montserrat fails to load. */
+  h1, h2, h3, .display, .wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* Brand selection + caret — now cyan (was blurple) */
+  ::selection { background: var(--brand-tint); color: var(--brand); }
+  input, textarea { caret-color: var(--brand); }
+
+  /* T5 .nav-pill-active + .grain-hero utilities promoted to @nomik/ui/tokens.css
+     (@utility blocks) so console-web + future apps share the recipe. Apply via
+     className="nav-pill-active" / className="grain-hero". */
+
+  /* Thin scrollbars — alpha fill scale adapts with surface tweaks. */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--fill-3);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--fill-4); }
+
+  /* Terminal-specific styles */
+  .terminal-container { @apply bg-terminal-background; }
+  .terminal-container .xterm-screen {
+    font-family: var(--font-mono);
+    font-size: var(--terminal-font-size);
+    line-height: var(--terminal-line-height);
+  }
+  .terminal-container .xterm-cursor-layer .xterm-cursor-block {
+    @apply bg-terminal-cursor animate-terminal-cursor;
+  }
+  .terminal-container .xterm-selection { @apply bg-terminal-selection; }
+  .terminal-container .xterm-viewport::-webkit-scrollbar { width: var(--terminal-scrollbar-width); }
+  .terminal-container .xterm-viewport::-webkit-scrollbar-track { background: transparent; }
+  .terminal-container .xterm-viewport::-webkit-scrollbar-thumb {
+    background-color: var(--muted);
+    border-radius: var(--terminal-scrollbar-radius);
+  }
+  .terminal-container .xterm-viewport::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+  .terminal-container .xterm-viewport {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+  }
+}
+
+/*
+  T5 SPACING_AND_LAYOUT_SPEC.md §1 — responsive rail collapse.
+  Below 900px viewport the 240px rail compresses to a 56px icon-only strip.
+  Channel/squad rows show their first glyph (# or persona dot), the section
+  labels go visually hidden (still rendered for a11y), and the brand band
+  shows the NomikMark only (wordmark text collapses). This trade preserves
+  navigation parity on narrow screens without the panel reflowing.
+*/
+@media (max-width: 900px) {
+  [data-rail="chrome"] {
+    width: 56px !important;
+    flex: 0 0 56px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+  [data-rail="chrome"] [data-rail-collapse="hide"] { display: none; }
+  [data-rail="chrome"] [data-rail-collapse="center"] {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  /* Within the rail, the wordmark text portion hides; only the NomikMark
+     shows (so the brand stays present at every viewport). The lockup's
+     inline-flex collapses around the visible mark cleanly. */
+  [data-rail="chrome"] [data-wordmark-text] { display: none; }
+}
+
+/* View Transitions — 180ms "emphasized decelerate" easing (Material 3 / iOS-like). */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(app-main),
+::view-transition-old(app-main),
+::view-transition-new(app-main) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* WorkspaceShell paints its main canvas with `rounded-tl-xl` (15px via T5
+   --radius-xl) to float inside the sidebar L-chrome. The `view-transition-name:
+   app-main` on that element makes it transition as its own pseudo pair; without
+   these rules, the snapshot loses the top-left clip mid-transition and the
+   corner flashes square. `overflow: hidden` clips the snapshot to the rounded
+   shape. */
+::view-transition-old(app-main),
+::view-transition-new(app-main) {
+  border-top-left-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* Channel header morph — round its snapshot's top-left so it doesn't paint a
+   square corner over the rounded main canvas mid-switch. */
+::view-transition-old(channel-header),
+::view-transition-new(channel-header) {
+  border-top-left-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* Sidebar active-pill morph — same pseudo pair tweens between the old-active
+   row and the new-active row (Linear-style pill motion). */
+::view-transition-group(sidebar-active-pill),
+::view-transition-old(sidebar-active-pill),
+::view-transition-new(sidebar-active-pill) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Honour OS reduced-motion. xterm cursor blink is JS-gated in useXterm.ts
+   (canvas renderer doesn't read CSS); everything else is covered here.
+   View Transitions pseudo-elements aren't matched by `*` — they need an
+   explicit rule. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

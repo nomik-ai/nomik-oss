@@ -1,0 +1,124 @@
+# =============================================================================
+# scripts/oss/oss-export.allowlist
+# rsync FILTER-MERGE rules for the public OSS (Nomik Community) export. Fail-closed:
+# a path ships ONLY if a `+` rule matches before the trailing `- /**`.
+#
+# Use (in scripts/oss/export.sh, against a CLEAN git-archive checkout — tracked files
+# only, so node_modules/dist/untracked .env are already absent):
+#   rsync -a --delete --prune-empty-dirs --filter='merge scripts/oss/oss-export.allowlist' SRC/ DST/
+#
+# This file is a FILTER-MERGE file — NEVER `grep -f` it. Order matters: carve-outs (-)
+# MUST precede the subtree include (+ .../**). First match wins.
+#
+# STRIP POLICY (operator decision 2026-06-15): only strip what is cleanly SEAM-handled —
+# the ee/ quota provider (loadEeModule dynamic-load), the Cloud NATS/orchestration impls
+# (factory swap), and the operator admin routers (stub swap). Billing, voice, WIF, recipes
+# SHIP DORMANT (assertCloudOnly / edition-gated; FSL-licensed) — clean-strip is a tracked
+# follow-up (task #7). Name is Nomik, so brand assets ship.
+# =============================================================================
+
+# ---- open every directory for descent (the trailing - /** still drops files) ----
++ */
+
+# === Root configs (neutral, OSS-safe) =======================================
++ /pnpm-workspace.yaml
++ /tsconfig.json
++ /tsconfig.base.json
++ /.nvmrc
++ /.npmrc
++ /.dockerignore
++ /.gitleaks.toml
++ /package.json
++ /pnpm-lock.yaml
+# NOTE: .gitignore, README.md, LICENSE, SELF-HOSTING*.md, CONTRIBUTING.md, SECURITY.md,
+#       docker-compose.oss.yml and the public .github/ are laid down by export.sh, not here.
+
+# === packages/platform  (SDK; ee/ Cloud quota provider stripped — Seam A) ======
+- /packages/platform/src/ee/**
+- /packages/platform/dist/**
++ /packages/platform/**
+
+# === packages/ui + other oss-core packages (ship whole) ======================
+- /packages/ui/dist/**
++ /packages/ui/**
++ /packages/widgets/**
++ /packages/agent-engine/**
++ /packages/skills/**
++ /packages/text/**
++ /packages/browser-relay-protocol/**
+
+# === services/accounts-api  (admin S2S router stub-swapped) ===================
+- /services/accounts-api/src/presentation/routes/adminS2sRoutes.ts
+- /services/accounts-api/dist/**
++ /services/accounts-api/**
+
+# === services/agents-api  (admin S2S router stub-swapped) =====================
+- /services/agents-api/src/presentation/routes/adminS2sRoutes.ts
+- /services/agents-api/dist/**
++ /services/agents-api/**
+
+# === services/workspaces-api  (admin router stub-swapped; billing ships dormant) ==
+- /services/workspaces-api/src/presentation/routes/adminS2sRoutes.ts
+#     Cloud-billing tests couple to ee/ / need Stripe — drop them (the module ships).
+- /services/workspaces-api/test/billing-test.ts
+- /services/workspaces-api/test/org-billing-test.ts
+- /services/workspaces-api/dist/**
++ /services/workspaces-api/**
+
+# === services/runtime-api  (NATS/orchestration Cloud impls + admin stripped) =====
+#     Seam B/E: drop the federated pool + SOP sweeper + their cloud factories
+#     (export.sh swaps the *.oss.ts variants over them). WIF/voice ship dormant.
+- /services/runtime-api/src/infrastructure/messaging/WorkspaceNatsPool.ts
+- /services/runtime-api/src/infrastructure/messaging/SopSweeperService.ts
+- /services/runtime-api/src/infrastructure/messaging/natsProviderFactory.ts
+- /services/runtime-api/src/infrastructure/messaging/gatewayOrchestrationFactory.ts
+- /services/runtime-api/src/presentation/routes/adminObservabilityRoutes.ts
+- /services/runtime-api/src/presentation/routes/adminS2sRoutes.ts
+- /services/runtime-api/test/sop-sweeper-dedup-test.ts
+- /services/runtime-api/dist/**
++ /services/runtime-api/**
+
+#     services/backoffice-api is NOT +included -> dropped by the catch-all (operator plane).
+
+# === apps/workspace-web  (ships whole; ee/ billing UI stays as SOURCE) ==========
+#     ee/ is NOT stripped: Vite tree-shakes it out of the OSS BUNDLE at build (the
+#     edition-leak gate proves the bundle ships no billing code), but tsc needs the
+#     module paths to resolve. Shipping the billing UI source is consistent with the
+#     billing-dormant decision (FSL-licensed, never in the OSS bundle).
+- /apps/workspace-web/dist/**
++ /apps/workspace-web/**
+
+#     apps/backoffice-web is NOT +included -> dropped by the catch-all (operator UI).
+
+# === agent-runtime  (its own pnpm workspace — ships whole) ===================
+- /agent-runtime/**/dist/**
++ /agent-runtime/**
+
+# === infra (nats config + searxng + preview-proxy; no key material) ==========
+- /infra/nats/*.seed
+- /infra/nats/*.jwt
+- /infra/nats/*.creds
+- /infra/nats/operator.jwt
+- /infra/nats/sys.conf
++ /infra/nats/nats.conf
++ /infra/searxng/**
++ /infra/docker/preview-proxy/**
+#     Internal build/deploy runbooks (Coolify/Oracle/utop, non-shipped surfaces) — self-hosters
+#     use SELF-HOSTING.md + docker-compose.oss.yml instead.
+- /infra/docker/userns-remap.md
+- /infra/docker/README.md
+- /infra/docker/browser-unit/README.md
++ /infra/docker/**
+#     infra/secrets, infra/systemd, infra/env are NOT matched -> dropped by catch-all.
+
+# === scripts (db/setup/dev/seed + reusable ci + oss) =========================
++ /scripts/db/**
++ /scripts/setup/**
++ /scripts/dev/**
++ /scripts/seed/**
++ /scripts/oss/**
+- /scripts/ci/install-utop-*
++ /scripts/ci/**
+
+# === FINAL CATCH-ALL — drop everything not explicitly included above =========
+- /**

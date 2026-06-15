@@ -1,0 +1,37 @@
+# accounts-api — production overrides (APP_ENV=production).
+#
+# Commit the real non-secret production values here as they become known (that's
+# the whole point — stop losing track of deploy config). Until a value is
+# pinned, it is sourced from the environment via ${VAR} so a deploy fails loud
+# (serviceEnv fail-fast) rather than silently using a dev localhost default.
+
+host: 0.0.0.0
+
+database:
+  host: ${POSTGRES_HOST} # supplied per deploy — Coolify supplies POSTGRES_HOST, not DB_HOST
+  port: 5432
+  database: agentworkspace_auth
+  username: agentworkspace_app # D50 demoted runtime role — NOT ${POSTGRES_USER} (that is the `nomik` migration superuser)
+  password: ${POSTGRES_PASSWORD} # secret
+
+
+cors:
+  origins: ${ALLOWED_ORIGINS} # e.g. https://app.nomik.ai (comma-separate for multiple)
+
+appUrl: ${APP_URL}
+
+# workspaces-api base URL — target of the GDPR personal-data erase s2s call. Sourced from the
+# environment so a deploy fails loud (assertServiceEnv) rather than silently POSTing to localhost.
+workspacesApiUrl: ${WORKSPACES_API_URL} # e.g. http://workspaces-api:3103 (internal DNS)
+
+cookies:
+  secure: true
+  sameSite: lax
+  domain: ${COOKIE_DOMAIN}
+
+sso:
+  callbackBaseUrl: ${SSO_CALLBACK_BASE_URL} # e.g. https://accounts.nomik.ai
+  allowedReturnOrigins:
+    - ${APP_URL}
+  defaultReturnUrl: ${APP_URL}
+  errorPageUrl: ${SSO_ERROR_PAGE_URL}

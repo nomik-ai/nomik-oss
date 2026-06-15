@@ -1,0 +1,52 @@
+{
+  "id": "wf_github_pr_triage",
+  "name": "GitHub PR Triage",
+  "description": "When a GitHub PR opens, classify it (feature | fix | refactor | docs), comment the classification on the PR, and post a notice in #eng.",
+  "durability": "standard",
+  "visibility": "private",
+  "trigger": { "kind": "webhook", "source": "github.pull_request.opened" },
+  "inputs": {
+    "owner":     { "type": "string", "required": true },
+    "repo":      { "type": "string", "required": true },
+    "pr_number": { "type": "int",    "required": true },
+    "pr_title":  { "type": "string", "required": true },
+    "pr_url":    { "type": "string", "required": true },
+    "author":    { "type": "string", "required": true }
+  },
+  "steps": [
+    { "id": "classify",
+      "kind": "agent_task",
+      "agent": { "skill": "pr_classification" },
+      "prompt": "Classify PR \"${inputs.pr_title}\" in ${inputs.owner}/${inputs.repo} into one of {feature, fix, refactor, docs}. Reply JSON.",
+      "output_schema": {
+        "type": "object",
+        "required": ["category"],
+        "properties": { "category": { "enum": ["feature", "fix", "refactor", "docs"] } }
+      } },
+    { "id": "comment_classification",
+      "kind": "connector_action",
+      "connector": "github",
+      "action": "api",
+      "inputs": {
+        "method": "rest.issues.createComment",
+        "params": {
+          "owner": "${inputs.owner}",
+          "repo": "${inputs.repo}",
+          "issue_number": "${inputs.pr_number}",
+          "body": "Classified as **${steps.classify.output.category}** by triage."
+        }
+      },
+      "on_error": "continue" },
+    { "id": "announce",
+      "kind": "connector_action",
+      "connector": "slack",
+      "action": "api",
+      "inputs": {
+        "method": "chat.postMessage",
+        "params": {
+          "channel": "#eng",
+          "text": "PR #${inputs.pr_number} by @${inputs.author} — _${steps.classify.output.category}_: ${inputs.pr_title}\n${inputs.pr_url}"
+        }
+      } }
+  ]
+}

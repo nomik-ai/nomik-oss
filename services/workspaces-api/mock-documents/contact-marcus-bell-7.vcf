@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Bell;Marcus;;;
+FN:Marcus Bell
+ORG:BrightFin Capital
+TITLE:Head of Security
+EMAIL;TYPE=work:finance@brightfin.co
+TEL;TYPE=work,voice:+1-415-555-0147
+ADR;TYPE=work:;;88 Wall Street, New York, NY 10005
+END:VCARD

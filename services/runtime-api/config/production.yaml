@@ -1,0 +1,27 @@
+# runtime-api — production overrides. Commit real non-secret values as known;
+# until then they resolve from .env via ${VAR} (serviceEnv fail-fast on a deploy
+# that forgot one, rather than a silent dev localhost default).
+
+database:
+  host: ${POSTGRES_HOST} # supplied per deploy — Coolify supplies POSTGRES_HOST, not DB_HOST
+  port: ${DB_PORT:-5432}
+  database: ${DB_NAME:-sandbox_service} # NOTE: verify the real prod DB/role — runtime-api typically connects via DATABASE_URL (agentworkspace_auth + sandbox schema), in which case these discrete fields are overridden
+  user: ${DB_USER:-postgres}
+  password: ${POSTGRES_PASSWORD} # secret — was ${DB_PASSWORD} (unsupplied); Coolify supplies POSTGRES_PASSWORD
+
+cors:
+  origins: ${ALLOWED_ORIGINS}
+
+peers:
+  agentsApiUrl: ${AGENTS_API_URL}
+  workspacesApiUrl: ${WORKSPACES_API_URL}
+
+# Deployed sandboxes share the service network → same URLs the host uses.
+sandbox:
+  workspacesApiUrl: ${WORKSPACES_API_URL}
+  runtimeApiUrl: ${RUNTIME_API_URL}
+
+nats:
+  url: ${NATS_URL}
+  # sandboxUrl inherits the constant tenant-network alias `nats://nats:4222` from default.yaml
+  monitoringUrl: ${NATS_MONITORING_URL:-} # empty -> derived from url

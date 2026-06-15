@@ -1,0 +1,35 @@
+# SearXNG config for the agnostic web_search backend (AGNOSTIC-WEB-TOOLS-SPEC.md §11.1).
+# Internal-only instance consumed by workspaces-api's `web` module. Three settings are load-bearing:
+#  - search.formats includes `json` (off by default → ?format=json would 403)
+#  - server.limiter: false (private internal instance → the bot-limiter would 429 our API calls)
+#  - server.secret_key set (SearXNG refuses to start otherwise)
+use_default_settings: true
+
+server:
+  # In real deploys inject via env SEARXNG_SECRET; this default is fine for the internal-only,
+  # never-publicly-exposed instance. (SearXNG reads SEARXNG_SECRET env over this when set.)
+  secret_key: "change-me-internal-only-searxng-secret"
+  limiter: false
+  image_proxy: false
+
+search:
+  formats:
+    - html
+    - json
+  autocomplete: ""
+  default_lang: "auto"
+
+engines:
+  # Tolerant engines only; Google is excluded (blocks scrapers fast).
+  - name: duckduckgo
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: startpage
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: google
+    disabled: true

@@ -1,0 +1,72 @@
+# workspaces-api — committed, non-secret config (base layer, always loaded).
+# Only what the service consumes is modelled (declared == consumed). Secrets
+# stay in .env via ${VAR}; operational tuning (*_MS / KNOWLEDGE_* / APPROVAL_* /
+# EVAL_*) and per-controller peer/email reads stay in env by design.
+# Layered default.yaml ← <APP_ENV>.yaml ← local.yaml. See docs/specs/CONFIG-SYSTEM.md.
+
+# Fields operators conventionally set via env use ${VAR:-default}: the committed
+# value is the default, env (.env) overrides it per deploy/developer.
+
+port: ${PORT:-3103}
+
+cors:
+  origins: ${ALLOWED_ORIGINS:-http://localhost:3105}
+
+database:
+  host: ${POSTGRES_HOST:-localhost}
+  port: ${POSTGRES_PORT:-15432}
+  database: ${POSTGRES_DB:-agentworkspace_auth}
+  username: ${POSTGRES_USER:-agentworkspace_app}
+  password: ${POSTGRES_PASSWORD:-postgres}
+
+nats:
+  # 127.0.0.1, NOT localhost: every *-api runs under Node's --no-network-family-autoselection
+  # (set to fix undici/IPv6 egress on dev hosts with a dead IPv6 route). With that flag `localhost`
+  # resolves to ::1 first, where the docker-published broker refuses → CONNECTION_REFUSED, so
+  # workspaces-api's NATS account-JWT pushes ($SYS.REQ.CLAIMS.UPDATE) silently never land. The IPv4
+  # literal sidesteps it. Deployed envs set NATS_URL explicitly.
+  url: ${NATS_URL:-nats://127.0.0.1:4222}
+  containerName: ${NATS_CONTAINER_NAME:-agent-v2-nats}
+
+# HOST-side peer service URLs — the APIs run on the host in dev → localhost.
+peers:
+  accountsApiUrl: ${ACCOUNTS_API_URL:-http://localhost:3101}
+  agentsApiUrl: ${AGENTS_API_URL:-http://localhost:3102}
+  # 127.0.0.1 (not localhost): runtime-api binds IPv4-only and dev.sh disables
+  # Happy-Eyeballs (--no-network-family-autoselection) → a dual-stack `localhost`
+  # peer hits ::1 and is refused with no IPv4 fallback, breaking the StuckAgentReconciler's
+  # restarts. INC-2026-06-11-s2s-loopback-ipv6-breaks-runtime-api-start.
+  runtimeApiUrl: ${RUNTIME_API_URL:-http://127.0.0.1:3104}
+  ws3ApiUrl: ${WS3_API_URL} # unset → WS3 billing cap/usage clients disabled
+
+# Base URL embedded into invite / owner-promotion email links.
+appUrl: ${APP_URL:-http://localhost:3105}
+
+# OIDC issuer URL in WIF federation payloads (Anthropic/Vertex). Public value.
+publicIssuerUrl: ${NOMIK_PUBLIC_ISSUER_URL:-https://app.nomik.ai}
+
+email:
+  replyTo: ${EMAIL_REPLY_TO:-support@nomik.ai}
+
+connectors:
+  callbackBaseUrl: ${CONNECTORS_CALLBACK_BASE_URL} # unset → derived from the request
+
+# Public API base URL for generated workflow webhook URLs. Unset → derived
+# from the request (same pattern as the connectors callback override).
+publicApiBaseUrl: ${PUBLIC_API_BASE_URL}
+
+livekit:
+  url: ${LIVEKIT_URL} # unset → voice disabled (keys stay in .env)
+
+stripe:
+  successUrl: ${STRIPE_CHECKOUT_SUCCESS_URL:-http://localhost:3105/}
+  cancelUrl: ${STRIPE_CHECKOUT_CANCEL_URL:-http://localhost:3105/}
+  portalReturnUrl: ${STRIPE_PORTAL_RETURN_URL:-http://localhost:3105/}
+
+search:
+  # Self-hosted SearXNG backend for the agnostic web tools (web_search / web_fetch). The docker
+  # compose `searxng` service publishes on 127.0.0.1:18080 (default stack). MUST be 127.0.0.1, not
+  # localhost: dev.sh runs Node with --no-network-family-autoselection, so `localhost`→::1 has no
+  # IPv4 fallback and the IPv4-only SearXNG publish is unreachable → web_search [web_internal_error]
+  # (same root cause as the runtime-api s2s hop, INC-2026-06-11). Staging/prod override SEARXNG_URL.
+  searxngUrl: ${SEARXNG_URL:-http://127.0.0.1:18080}

@@ -1,0 +1,39 @@
+!TRNS	TRNSTYPE	DATE	ACCNT	NAME	CLASS	AMOUNT	DOCNUM	MEMO
+!SPL	TRNSTYPE	DATE	ACCNT	NAME	CLASS	AMOUNT	DOCNUM	MEMO
+!ENDTRNS
+TRNS	INVOICE	2026-01-01	Accounts Receivable	Castello Moda Srl		1903.00	INV-2001	Consulting
+SPL	INVOICE	2026-01-01	Consulting Income	Castello Moda Srl		-1903.00	INV-2001	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-02-02	Accounts Receivable	Kleinwerk GmbH		1781.00	INV-2002	Consulting
+SPL	INVOICE	2026-02-02	Consulting Income	Kleinwerk GmbH		-1781.00	INV-2002	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-03-03	Accounts Receivable	Acme Robotics		1297.00	INV-2003	Consulting
+SPL	INVOICE	2026-03-03	Consulting Income	Acme Robotics		-1297.00	INV-2003	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-04-04	Accounts Receivable	BrightFin Capital		7682.00	INV-2004	Consulting
+SPL	INVOICE	2026-04-04	Consulting Income	BrightFin Capital		-7682.00	INV-2004	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-05-05	Accounts Receivable	Verdant Farms Co		3549.00	INV-2005	Consulting
+SPL	INVOICE	2026-05-05	Consulting Income	Verdant Farms Co		-3549.00	INV-2005	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-06-06	Accounts Receivable	Nimbus Data		1835.00	INV-2006	Consulting
+SPL	INVOICE	2026-06-06	Consulting Income	Nimbus Data		-1835.00	INV-2006	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-01-07	Accounts Receivable	Castello Moda Srl		2524.00	INV-2007	Consulting
+SPL	INVOICE	2026-01-07	Consulting Income	Castello Moda Srl		-2524.00	INV-2007	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-02-08	Accounts Receivable	Kleinwerk GmbH		1055.00	INV-2008	Consulting
+SPL	INVOICE	2026-02-08	Consulting Income	Kleinwerk GmbH		-1055.00	INV-2008	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-03-09	Accounts Receivable	Acme Robotics		1446.00	INV-2009	Consulting
+SPL	INVOICE	2026-03-09	Consulting Income	Acme Robotics		-1446.00	INV-2009	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-04-10	Accounts Receivable	BrightFin Capital		932.00	INV-2010	Consulting
+SPL	INVOICE	2026-04-10	Consulting Income	BrightFin Capital		-932.00	INV-2010	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-05-11	Accounts Receivable	Verdant Farms Co		2418.00	INV-2011	Consulting
+SPL	INVOICE	2026-05-11	Consulting Income	Verdant Farms Co		-2418.00	INV-2011	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-06-12	Accounts Receivable	Nimbus Data		4801.00	INV-2012	Consulting
+SPL	INVOICE	2026-06-12	Consulting Income	Nimbus Data		-4801.00	INV-2012	Consulting
+ENDTRNS

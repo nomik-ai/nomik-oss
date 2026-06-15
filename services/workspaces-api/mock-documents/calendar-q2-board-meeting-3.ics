@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Northwind Trading Co//Calendar//EN
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:fa3c940997abb27c@northwind.example
+DTSTAMP:20260601T120000Z
+DTSTART:20260612T160000Z
+DTEND:20260612T173000Z
+SUMMARY:Q2 Board Meeting
+LOCATION:Boardroom / Zoom
+DESCRIPTION:Quarterly board review. Pre-read: Q2 Business Review deck + 2026 Operating Plan.
+ORGANIZER;CN=Northwind:mailto:events@northwind.example
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,68 @@
+{
+  "name": "@nomik/widgets",
+  "version": "0.1.0",
+  "description": "Block Kit-style widget dialect for Nomik chat-inline integrations. Source-mode workspace package — apps import .tsx directly through pnpm's workspace symlink; Vite/TS compile on the fly, no build step. Subpath-export only (no top-level `.`) to avoid index-collision (see [[reference-pre-b2-platform-contracts]]).",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./types": {
+      "types": "./src/types.ts",
+      "default": "./src/types.ts"
+    },
+    "./renderer": {
+      "types": "./src/renderer.tsx",
+      "default": "./src/renderer.tsx"
+    },
+    "./catalog": {
+      "types": "./src/catalog.ts",
+      "default": "./src/catalog.ts"
+    },
+    "./safeHref": {
+      "types": "./src/safeHref.ts",
+      "default": "./src/safeHref.ts"
+    },
+    "./blocks/*": {
+      "types": "./src/blocks/*.tsx",
+      "default": "./src/blocks/*.tsx"
+    },
+    "./connectors/pasteConfig": {
+      "types": "./src/connectors/pasteConfig.ts",
+      "default": "./src/connectors/pasteConfig.ts"
+    },
+    "./test-fixtures": {
+      "types": "./src/test-fixtures.ts",
+      "default": "./src/test-fixtures.ts"
+    },
+    "./connectors/llmProviders": {
+      "types": "./src/connectors/llmProviders.ts",
+      "default": "./src/connectors/llmProviders.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test:widgets": "node --import tsx test/renderer-test.ts",
+    "test:approval-stateful": "node --import tsx test/approval-stateful-test.ts",
+    "test:elicit-stateful": "node --import tsx test/elicit-stateful-test.ts",
+    "test:widget-catalog-completeness": "node --import tsx test/catalog-completeness-test.ts"
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "clsx": "^2.0.0",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "tsx": "^4.19.0",
+    "typescript": "^6.0.2"
+  }
+}

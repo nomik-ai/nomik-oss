@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="Nomik — an AI team that runs your back office in one chat." />
+    <meta name="keywords" content="nomik, ai agents, back office, oracle, terminal, sandbox" />
+    <meta name="author" content="Nomik" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SECURITY · Content-Security-Policy is emitted as an HTTP response header
+         by the serving layer (infra/docker/frontend-entrypoint.sh writes
+         /etc/nginx/conf.d/csp.inc; Dockerfile.frontend's server block includes
+         it). It is templated there because connect-src's API origins are
+         deploy-dynamic — the same container env that fills /config.js
+         (ACCOUNTS_API_URL, AGENTS_API_URL, WORKSPACES_API_URL, RUNTIME_API_URL,
+         SENTRY_DSN) feeds the policy. script-src stays 'self' with NO inline
+         allowance: the pre-React loader was moved out to /boot.js (below) so
+         this document carries no inline <script>. -->
+
+    <!-- UI uses the native system stack (--font-sans) + Montserrat ExtraBold
+         (--font-display) for h1/h2/h3 / .display / .wordmark. Font is shipped
+         from /brand/fonts/Montserrat-ExtraBold.woff2 via the @font-face in
+         @nomik/ui/tokens.css. System fallback if it fails to load. -->
+
+    <!-- Brand favicons — washi-tape N (I1 type). -->
+    <link rel="icon" type="image/svg+xml" href="/brand/icons/favicon.svg" />
+    <link rel="icon" href="/brand/icons/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/brand/icons/apple-touch-icon.png" />
+
+    <!-- PWA manifest -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- T5 canvas — paired theme-color so browser chrome tracks the painted
+         theme. Browsers pick the tag whose `media` query matches; iOS Safari
+         honours these on every nav, Chrome on Android paints the URL bar. -->
+    <meta name="theme-color" content="#0f0d12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3f0e9" media="(prefers-color-scheme: light)" />
+    <meta name="msapplication-TileColor" content="#0f0d12" />
+
+    <!-- iOS "Add to Home Screen" — standalone app shell with the dark
+         status bar tinted to match the brand chrome. Points at the real
+         180×180 PNG (iOS ignores SVG/JSON here). -->
+    <link rel="apple-touch-icon" href="/brand/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Nomik" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Nomik" />
+    <meta property="og:description" content="An AI team that runs your back office in one chat." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/brand/logo/png/nomik_mark_I1_ondark_512.png" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nomik" />
+    <meta name="twitter:description" content="An AI team that runs your back office in one chat." />
+
+    <title>Nomik</title>
+
+    <!-- Runtime config: nginx-entrypoint.sh writes /config.js from container env
+         vars at startup, setting window.__APP_CONFIG__. Loaded BEFORE the main
+         bundle so runtimeConfig.ts sees it. Missing in `pnpm dev` (no nginx) —
+         runtimeConfig falls back to import.meta.env.VITE_*. See
+         docs/specs/FRONTEND-RUNTIME-CONFIG.md. -->
+    <script src="/config.js"></script>
+
+    <style>
+      /* Pre-React paint only. Everything here MUST sit inside a Tailwind layer
+         — unlayered rules win against ALL `@layer utilities` (Tailwind's `p-*`,
+         `m-*`, `grid`, `gap-*`, `space-*` etc.) per CSS Cascade Level 5, even
+         when specificity is lower. The earlier `* { margin: 0; padding: 0 }`
+         reset wiped every Tailwind spacing utility in the app (Tailwind's
+         own preflight in @layer base handles box-sizing already, so this
+         block only needs the dark color-scheme + body paint hint).
+
+         T5 dark/light handling: `color-scheme: dark` is the default (matches
+         no-attribute case in tokens.css). When the app boots with light
+         preference (or future toggle sets <html data-theme="light">), the
+         attribute-scoped override below flips OS-level form controls + the
+         body's pre-React paint to the cream palette so the unlit first frame
+         doesn't flash near-black before React mounts. */
+      @layer base {
+        html {
+          color-scheme: dark;
+        }
+        html[data-theme="light"] {
+          color-scheme: light;
+        }
+
+        body {
+          font-family: -apple-system, system-ui, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', Arial, 'PingFang SC', 'Source Han Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+          background: #0f0d12; /* T5 --surface-0 (warm near-black) */
+          color: #f2ebee;      /* --ink-1 (off-white) */
+          overflow: hidden;
+          height: 100vh;
+          width: 100vw;
+        }
+        html[data-theme="light"] body {
+          background: #f3f0e9; /* T5 --paper-300 (cream canvas) */
+          color: #1a1410;      /* --ink-1 light (warm near-black ink on cream) */
+        }
+      }
+
+      #root {
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Loading spinner */
+      .loading-spinner {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(255,255,255,.08);
+        border-top: 3px solid #22d3ee;  /* T5 --brand cyan — same hue both modes */
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      html[data-theme="light"] .spinner {
+        border-color: rgba(26,20,16,.10);  /* warm-near-black @ 10% — visible on cream */
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      .loading-text {
+        color: #a99fa6; /* T5 --ink-3 dark (warm muted gray on near-black) */
+        font-size: 14px;
+        font-weight: 500;
+      }
+      html[data-theme="light"] .loading-text {
+        color: #675c4e; /* T5 --ink-3 light (warm muted brown on cream) */
+      }
+
+      /* Hide loading when React loads */
+      .loaded .loading-spinner {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Loading state -->
+      <div class="loading-spinner">
+        <div class="spinner"></div>
+        <div class="loading-text">Starting Nomik…</div>
+      </div>
+    </div>
+
+    <!-- Pre-React boot loader — EXTERNALIZED to /boot.js (served same-origin,
+         copied verbatim from public/boot.js) so the CSP can forbid ALL inline
+         script (script-src 'self', no 'unsafe-inline'/nonce/hash). -->
+    <script src="/boot.js"></script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

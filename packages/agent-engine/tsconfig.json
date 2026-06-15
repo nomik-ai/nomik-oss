@@ -1,0 +1,24 @@
+{
+  "$comment": "Mirrors agent-runtime/tsconfig.base.json (the engine code's home settings) — the move is behavior-preserving, so the package inherits strict:false until the WS-RUNTIME Phase 0.5 strict pass lands (tracked as a post-extraction improvement, not part of the move). tsc is type-check only; dist/ is emitted by tsup.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2023"],
+    "strict": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "sourceMap": true,
+    "removeComments": false,
+    "noFallthroughCasesInSwitch": true,
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "allowJs": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "test/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

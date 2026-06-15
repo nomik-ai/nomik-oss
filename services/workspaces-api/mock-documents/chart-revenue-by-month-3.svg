@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320">
+  <text x="20" y="30" font-size="22" font-weight="bold">Revenue by Month</text>
+  <text x="20" y="50" font-size="12" fill="#666">Northwind Trading Co. · 2026</text>
+  <rect x="40" y="216" width="80" height="44" fill="#3355cc"/>
+  <text x="40" y="285" font-size="13">Jan 42K</text>
+  <rect x="150" y="194" width="80" height="66" fill="#3355cc"/>
+  <text x="150" y="285" font-size="13">Feb 51K</text>
+  <rect x="260" y="172" width="80" height="88" fill="#3355cc"/>
+  <text x="260" y="285" font-size="13">Mar 58K</text>
+  <rect x="370" y="150" width="80" height="110" fill="#3355cc"/>
+  <text x="370" y="285" font-size="13">Apr 63K</text>
+  <rect x="480" y="128" width="80" height="132" fill="#3355cc"/>
+  <text x="480" y="285" font-size="13">May 71K</text>
+  <rect x="590" y="106" width="80" height="154" fill="#3355cc"/>
+  <text x="590" y="285" font-size="13">Jun 80K</text>
+</svg>

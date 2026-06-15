@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2">
+  <ID>EINV-3006</ID>
+  <IssueDate>2026-05-06</IssueDate>
+  <InvoiceTypeCode>380</InvoiceTypeCode>
+  <DocumentCurrencyCode>USD</DocumentCurrencyCode>
+  <AccountingSupplierParty><Party><PartyName><Name>Northwind Trading Co.</Name></PartyName></Party></AccountingSupplierParty>
+  <AccountingCustomerParty><Party><PartyName><Name>Kleinwerk GmbH</Name></PartyName></Party></AccountingCustomerParty>
+  <InvoiceLines>
+    <InvoiceLine><ID>1</ID><Description>Consulting Services (Senior)</Description><Quantity unitCode="hrs">2</Quantity><LineExtensionAmount currencyID="USD">300.00</LineExtensionAmount></InvoiceLine>
+    <InvoiceLine><ID>2</ID><Description>Design Retainer — Monthly</Description><Quantity unitCode="mo">3</Quantity><LineExtensionAmount currencyID="USD">7500.00</LineExtensionAmount></InvoiceLine>
+    <InvoiceLine><ID>3</ID><Description>Web Hosting &amp; Infra</Description><Quantity unitCode="mo">4</Quantity><LineExtensionAmount currencyID="USD">196.00</LineExtensionAmount></InvoiceLine>
+    <InvoiceLine><ID>4</ID><Description>Software License — Team</Description><Quantity unitCode="seat">1</Quantity><LineExtensionAmount currencyID="USD">499.00</LineExtensionAmount></InvoiceLine>
+  </InvoiceLines>
+  <TaxTotal><TaxAmount currencyID="USD">743.31</TaxAmount></TaxTotal>
+  <LegalMonetaryTotal><LineExtensionAmount currencyID="USD">8495.00</LineExtensionAmount><PayableAmount currencyID="USD">9238.31</PayableAmount></LegalMonetaryTotal>
+</Invoice>

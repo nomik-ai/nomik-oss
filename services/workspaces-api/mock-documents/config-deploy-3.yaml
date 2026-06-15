@@ -1,0 +1,21 @@
+# deploy for Northwind Trading Co.
+name: deploy-3
+version: 1
+environment: production
+services:
+  api:
+    image: northwind/api:2026.3
+    replicas: 3
+    resources:
+      cpu: "2"
+      memory: 2Gi
+    env:
+      DATABASE_URL: postgres://db:5432/northwind
+      LOG_LEVEL: info
+  worker:
+    image: northwind/worker:2026.3
+    replicas: 2
+rollout:
+    strategy: canary
+    steps: [10, 50, 100]
+    healthcheck: /health

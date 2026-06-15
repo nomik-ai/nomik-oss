@@ -1,0 +1,16 @@
+From: ap@acme.io
+To: billing@northwind.example
+Subject: Re: Invoice INV-2006 — payment timing
+Date: Tue, 03 Jun 2026 09:14:00 -0700
+Message-ID: <98a53297d93bcaee@northwind.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hi,
+
+Thanks for the reminder. Invoice INV-2006 for $4,800.00 is approved and will go out in our next ACH run on June 6th. Sorry for the delay — it was held up in our switch to a new AP system.
+
+Can you confirm the remittance email so the payment advice reaches the right inbox?
+
+Best,
+Dana — Acme Robotics AP

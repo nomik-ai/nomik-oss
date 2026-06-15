@@ -1,0 +1,27 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": "./src",
+    "paths": {
+      "@domain/*": ["./domain/*"],
+      "@application/*": ["./application/*"],
+      "@infrastructure/*": ["./infrastructure/*"],
+      "@presentation/*": ["./presentation/*"],
+      "@config/*": ["./config/*"],
+      "@utils/*": ["./utils/*"],
+      "@modules/*": ["./modules/*"],
+      // Point at the extension-less base name. tsc auto-appends `.d.ts`;
+      // tsx without a paths-override-to-.d.ts resolves the package's
+      // exports field correctly at runtime. The PRIOR mapping (with
+      // `.d.ts` explicit) made tsx load a type-only file at runtime,
+      // silently breaking AutomationRunner.safeParseEnvelope and the
+      // entire Phase E receiver → runner chain.
+      "@nomik/platform/events": ["../node_modules/@nomik/platform/dist/events/index"],
+      "@nomik/platform/capabilities": ["../node_modules/@nomik/platform/dist/capabilities/index"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts"]
+}

@@ -1,0 +1,27 @@
+!TRNS	TRNSTYPE	DATE	ACCNT	NAME	CLASS	AMOUNT	DOCNUM	MEMO
+!SPL	TRNSTYPE	DATE	ACCNT	NAME	CLASS	AMOUNT	DOCNUM	MEMO
+!ENDTRNS
+TRNS	INVOICE	2026-01-01	Accounts Receivable	Acme Robotics		1890.00	INV-2001	Consulting
+SPL	INVOICE	2026-01-01	Consulting Income	Acme Robotics		-1890.00	INV-2001	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-02-02	Accounts Receivable	BrightFin Capital		6879.00	INV-2002	Consulting
+SPL	INVOICE	2026-02-02	Consulting Income	BrightFin Capital		-6879.00	INV-2002	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-03-03	Accounts Receivable	Verdant Farms Co		3387.00	INV-2003	Consulting
+SPL	INVOICE	2026-03-03	Consulting Income	Verdant Farms Co		-3387.00	INV-2003	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-04-04	Accounts Receivable	Nimbus Data		6497.00	INV-2004	Consulting
+SPL	INVOICE	2026-04-04	Consulting Income	Nimbus Data		-6497.00	INV-2004	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-05-05	Accounts Receivable	Castello Moda Srl		6222.00	INV-2005	Consulting
+SPL	INVOICE	2026-05-05	Consulting Income	Castello Moda Srl		-6222.00	INV-2005	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-06-06	Accounts Receivable	Kleinwerk GmbH		1909.00	INV-2006	Consulting
+SPL	INVOICE	2026-06-06	Consulting Income	Kleinwerk GmbH		-1909.00	INV-2006	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-01-07	Accounts Receivable	Acme Robotics		4731.00	INV-2007	Consulting
+SPL	INVOICE	2026-01-07	Consulting Income	Acme Robotics		-4731.00	INV-2007	Consulting
+ENDTRNS
+TRNS	INVOICE	2026-02-08	Accounts Receivable	BrightFin Capital		3738.00	INV-2008	Consulting
+SPL	INVOICE	2026-02-08	Consulting Income	BrightFin Capital		-3738.00	INV-2008	Consulting
+ENDTRNS

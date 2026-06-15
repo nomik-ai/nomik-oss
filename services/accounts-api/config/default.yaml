@@ -1,0 +1,66 @@
+# accounts-api — committed, non-secret config (the base layer, always loaded).
+#
+# Secrets NEVER live here — they stay in `.env` (git-ignored) and are referenced
+# by name via ${VAR} or ${VAR:-default}. The placeholder name is the committed
+# inventory; the value never enters git.
+#
+# Layering (deep-merged, later wins):
+#   default.yaml  ← development.yaml | staging.yaml | production.yaml  (by APP_ENV)
+#                 ← local.yaml  (git-ignored, per-developer overrides)
+#
+# See docs/specs/CONFIG-SYSTEM.md.
+#
+# Fields that operators conventionally set via env use ${VAR:-default}: the
+# committed value is the default, env (.env) overrides it per deploy/developer.
+
+port: ${PORT:-3101}
+host: ${HOST:-localhost}
+
+database:
+  host: ${POSTGRES_HOST:-localhost}
+  port: ${POSTGRES_PORT:-15432}
+  database: ${POSTGRES_DB:-agentworkspace_auth}
+  username: ${POSTGRES_USER:-agentworkspace_app}
+  password: ${POSTGRES_PASSWORD:-postgres} # secret in prod; dev default is harmless
+  # url: ${DATABASE_URL}   # optional full-URL override (embeds the password)
+
+jwt:
+  issuer: agentworkspace-auth
+  audience: agentworkspace-users
+  accessExpiry: 30m
+  refreshExpiry: 24h
+  sessionAbsoluteExpiry: 30d
+  signerTtlMs: 300000
+  refreshReuseGraceMs: 10000
+  privateKey: ${JWT_PRIVATE_KEY} # RS256 signer — required; from .env
+  publicKey: ${JWT_PUBLIC_KEY}
+
+cors:
+  origins: ${ALLOWED_ORIGINS:-http://localhost:3105}
+
+appUrl: ${APP_URL:-http://localhost:3105}
+
+# workspaces-api base URL — accounts-api calls it over s2s to complete the GDPR
+# personal-data erase (SECURITY-FIXES Ticket 1). Override per-env (internal DNS in prod).
+workspacesApiUrl: ${WORKSPACES_API_URL:-http://localhost:3103}
+
+email:
+  provider: dev-console
+  from: Nomik <hello@send.nomik.ai>
+  replyTo: support@nomik.ai
+
+cookies:
+  secure: false
+  sameSite: lax
+  # domain: ${COOKIE_DOMAIN}
+
+sso:
+  callbackBaseUrl: http://localhost:3101
+  allowedReturnOrigins:
+    - http://localhost:3105
+  defaultReturnUrl: http://localhost:3105/
+  errorPageUrl: http://localhost:3105/sso/error
+  google:
+    enabled: false
+    clientId: ${SSO_GOOGLE_CLIENT_ID:-}
+    clientSecret: ${SSO_GOOGLE_CLIENT_SECRET:-}

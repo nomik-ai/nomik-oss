@@ -1,0 +1,521 @@
+date,description,category,amount,balance
+2026-01-01,AWS payment,Software,-3649.17,116350.83
+2026-02-02,Starbucks payment,Travel,-782.86,115567.97
+2026-03-03,Uber payment,Payroll,-1668.31,113899.66
+2026-04-04,Delta Air Lines payment,Marketing,-3709.47,110190.19
+2026-05-05,Marriott payment,Income,-2686.73,107503.46
+2026-06-06,Figma payment,Software,-208.43,107295.03
+2026-01-07,Slack payment,Travel,-2571.18,104723.85
+2026-02-08,Office Depot payment,Payroll,-4395.48,100328.37
+2026-03-09,AWS deposit,Marketing,2881.52,103209.89
+2026-04-10,Starbucks payment,Income,-2826.29,100383.60
+2026-05-11,Uber deposit,Software,1610.63,101994.23
+2026-06-12,Delta Air Lines payment,Travel,-1809.68,100184.55
+2026-01-13,Marriott payment,Payroll,-1249.65,98934.90
+2026-02-14,Figma deposit,Marketing,5575.96,104510.86
+2026-03-15,Slack payment,Income,-4069.01,100441.85
+2026-04-16,Office Depot deposit,Software,1868.41,102310.26
+2026-05-17,AWS deposit,Travel,3907.73,106217.99
+2026-06-18,Starbucks deposit,Payroll,5241.22,111459.21
+2026-01-19,Uber deposit,Marketing,2920.49,114379.70
+2026-02-20,Delta Air Lines payment,Income,-1847.72,112531.98
+2026-03-21,Marriott payment,Software,-5943.08,106588.90
+2026-04-22,Figma payment,Travel,-1640.44,104948.46
+2026-05-23,Slack deposit,Payroll,2765.49,107713.95
+2026-06-24,Office Depot deposit,Marketing,4569.16,112283.11
+2026-01-25,AWS payment,Income,-5133.68,107149.43
+2026-02-26,Starbucks payment,Software,-1397.65,105751.78
+2026-03-27,Uber payment,Travel,-2962.13,102789.65
+2026-04-01,Delta Air Lines payment,Payroll,-1063.94,101725.71
+2026-05-02,Marriott payment,Marketing,-2541.31,99184.40
+2026-06-03,Figma deposit,Income,1978.38,101162.78
+2026-01-04,Slack payment,Software,-4704.09,96458.69
+2026-02-05,Office Depot payment,Travel,-4121.76,92336.93
+2026-03-06,AWS deposit,Payroll,4529.13,96866.06
+2026-04-07,Starbucks deposit,Marketing,3115.29,99981.35
+2026-05-08,Uber deposit,Income,346.56,100327.91
+2026-06-09,Delta Air Lines payment,Software,-646.23,99681.68
+2026-01-10,Marriott payment,Travel,-211.66,99470.02
+2026-02-11,Figma payment,Payroll,-4300.16,95169.86
+2026-03-12,Slack deposit,Marketing,744.95,95914.81
+2026-04-13,Office Depot payment,Income,-4202.85,91711.96
+2026-05-14,AWS deposit,Software,3883.96,95595.92
+2026-06-15,Starbucks payment,Travel,-2497.83,93098.09
+2026-01-16,Uber payment,Payroll,-1904.71,91193.38
+2026-02-17,Delta Air Lines payment,Marketing,-667.00,90526.38
+2026-03-18,Marriott payment,Income,-1456.37,89070.01
+2026-04-19,Figma payment,Software,-5716.05,83353.96
+2026-05-20,Slack deposit,Travel,3714.41,87068.37
+2026-06-21,Office Depot payment,Payroll,-1406.19,85662.18
+2026-01-22,AWS payment,Marketing,-1430.20,84231.98
+2026-02-23,Starbucks deposit,Income,1634.34,85866.32
+2026-03-24,Uber payment,Software,-3037.84,82828.48
+2026-04-25,Delta Air Lines deposit,Travel,5867.77,88696.25
+2026-05-26,Marriott payment,Payroll,-2432.25,86264.00
+2026-06-27,Figma payment,Marketing,-1882.40,84381.60
+2026-01-01,Slack deposit,Income,4955.86,89337.46
+2026-02-02,Office Depot payment,Software,-986.74,88350.72
+2026-03-03,AWS payment,Travel,-2855.88,85494.84
+2026-04-04,Starbucks payment,Payroll,-2189.66,83305.18
+2026-05-05,Uber deposit,Marketing,1437.26,84742.44
+2026-06-06,Delta Air Lines deposit,Income,347.30,85089.74
+2026-01-07,Marriott deposit,Software,5635.20,90724.94
+2026-02-08,Figma payment,Travel,-18.85,90706.09
+2026-03-09,Slack deposit,Payroll,222.83,90928.92
+2026-04-10,Office Depot payment,Marketing,-1463.38,89465.54
+2026-05-11,AWS payment,Income,-2674.63,86790.91
+2026-06-12,Starbucks payment,Software,-2854.92,83935.99
+2026-01-13,Uber payment,Travel,-2185.39,81750.60
+2026-02-14,Delta Air Lines deposit,Payroll,5111.27,86861.87
+2026-03-15,Marriott payment,Marketing,-2973.54,83888.33
+2026-04-16,Figma deposit,Income,3807.56,87695.89
+2026-05-17,Slack payment,Software,-978.49,86717.40
+2026-06-18,Office Depot payment,Travel,-2115.07,84602.33
+2026-01-19,AWS payment,Payroll,-1983.22,82619.11
+2026-02-20,Starbucks deposit,Marketing,4679.08,87298.19
+2026-03-21,Uber deposit,Income,2224.10,89522.29
+2026-04-22,Delta Air Lines payment,Software,-2490.54,87031.75
+2026-05-23,Marriott deposit,Travel,1206.09,88237.84
+2026-06-24,Figma deposit,Payroll,158.59,88396.43
+2026-01-25,Slack payment,Marketing,-1046.38,87350.05
+2026-02-26,Office Depot payment,Income,-3342.69,84007.36
+2026-03-27,AWS payment,Software,-2594.82,81412.54
+2026-04-01,Starbucks payment,Travel,-284.56,81127.98
+2026-05-02,Uber payment,Payroll,-2206.40,78921.58
+2026-06-03,Delta Air Lines deposit,Marketing,3448.00,82369.58
+2026-01-04,Marriott payment,Income,-5758.12,76611.46
+2026-02-05,Figma payment,Software,-1856.29,74755.17
+2026-03-06,Slack payment,Travel,-649.49,74105.68
+2026-04-07,Office Depot deposit,Payroll,5902.35,80008.03
+2026-05-08,AWS deposit,Marketing,1533.03,81541.06
+2026-06-09,Starbucks payment,Income,-934.90,80606.16
+2026-01-10,Uber payment,Software,-3715.42,76890.74
+2026-02-11,Delta Air Lines deposit,Travel,5754.88,82645.62
+2026-03-12,Marriott payment,Payroll,-4915.11,77730.51
+2026-04-13,Figma deposit,Marketing,2079.73,79810.24
+2026-05-14,Slack payment,Income,-3820.69,75989.55
+2026-06-15,Office Depot deposit,Software,3027.33,79016.88
+2026-01-16,AWS payment,Travel,-3921.88,75095.00
+2026-02-17,Starbucks deposit,Payroll,5506.48,80601.48
+2026-03-18,Uber deposit,Marketing,3866.67,84468.15
+2026-04-19,Delta Air Lines payment,Income,-5037.76,79430.39
+2026-05-20,Marriott payment,Software,-2386.33,77044.06
+2026-06-21,Figma payment,Travel,-2793.24,74250.82
+2026-01-22,Slack payment,Payroll,-1184.35,73066.47
+2026-02-23,Office Depot payment,Marketing,-1410.54,71655.93
+2026-03-24,AWS payment,Income,-230.48,71425.45
+2026-04-25,Starbucks deposit,Software,1311.38,72736.83
+2026-05-26,Uber payment,Travel,-5273.72,67463.11
+2026-06-27,Delta Air Lines payment,Payroll,-4707.06,62756.05
+2026-01-01,Marriott payment,Marketing,-2247.16,60508.89
+2026-02-02,Figma payment,Income,-3021.00,57487.89
+2026-03-03,Slack deposit,Software,4122.43,61610.32
+2026-04-04,Office Depot payment,Travel,-5066.57,56543.75
+2026-05-05,AWS payment,Payroll,-3908.57,52635.18
+2026-06-06,Starbucks payment,Marketing,-2807.21,49827.97
+2026-01-07,Uber payment,Income,-5404.03,44423.94
+2026-02-08,Delta Air Lines deposit,Software,758.08,45182.02
+2026-03-09,Marriott deposit,Travel,257.30,45439.32
+2026-04-10,Figma payment,Payroll,-988.68,44450.64
+2026-05-11,Slack payment,Marketing,-4305.78,40144.86
+2026-06-12,Office Depot deposit,Income,4075.26,44220.12
+2026-01-13,AWS deposit,Software,5386.86,49606.98
+2026-02-14,Starbucks payment,Travel,-2179.03,47427.95
+2026-03-15,Uber payment,Payroll,-1296.25,46131.70
+2026-04-16,Delta Air Lines payment,Marketing,-1444.67,44687.03
+2026-05-17,Marriott payment,Income,-5552.80,39134.23
+2026-06-18,Figma payment,Software,-4141.14,34993.09
+2026-01-19,Slack payment,Travel,-2601.77,32391.32
+2026-02-20,Office Depot payment,Payroll,-4190.91,28200.41
+2026-03-21,AWS payment,Marketing,-4454.18,23746.23
+2026-04-22,Starbucks payment,Income,-5797.36,17948.87
+2026-05-23,Uber payment,Software,-3660.74,14288.13
+2026-06-24,Delta Air Lines payment,Travel,-3829.40,10458.73
+2026-01-25,Marriott payment,Payroll,-2704.81,7753.92
+2026-02-26,Figma payment,Marketing,-5044.22,2709.70
+2026-03-27,Slack deposit,Income,5366.25,8075.95
+2026-04-01,Office Depot deposit,Software,1330.94,9406.89
+2026-05-02,AWS deposit,Travel,1018.48,10425.37
+2026-06-03,Starbucks payment,Payroll,-547.22,9878.15
+2026-01-04,Uber payment,Marketing,-347.44,9530.71
+2026-02-05,Delta Air Lines deposit,Income,5215.30,14746.01
+2026-03-06,Marriott deposit,Software,4170.26,18916.27
+2026-04-07,Figma payment,Travel,-1144.57,17771.70
+2026-05-08,Slack payment,Payroll,-97.79,17673.91
+2026-06-09,Office Depot deposit,Marketing,2940.26,20614.17
+2026-01-10,AWS deposit,Income,4228.54,24842.71
+2026-02-11,Starbucks payment,Software,-38.24,24804.47
+2026-03-12,Uber deposit,Travel,1200.01,26004.48
+2026-04-13,Delta Air Lines deposit,Payroll,1437.22,27441.70
+2026-05-14,Marriott payment,Marketing,-1107.26,26334.44
+2026-06-15,Figma deposit,Income,4421.51,30755.95
+2026-01-16,Slack payment,Software,-474.32,30281.63
+2026-02-17,Office Depot payment,Travel,-232.04,30049.59
+2026-03-18,AWS payment,Payroll,-5979.64,24069.95
+2026-04-19,Starbucks deposit,Marketing,2687.87,26757.82
+2026-05-20,Uber payment,Income,-2275.35,24482.47
+2026-06-21,Delta Air Lines payment,Software,-2047.70,22434.77
+2026-01-22,Marriott deposit,Travel,4559.36,26994.13
+2026-02-23,Figma payment,Payroll,-4903.07,22091.06
+2026-03-24,Slack payment,Marketing,-4767.93,17323.13
+2026-04-25,Office Depot payment,Income,-5295.17,12027.96
+2026-05-26,AWS deposit,Software,2797.90,14825.86
+2026-06-27,Starbucks payment,Travel,-5671.59,9154.27
+2026-01-01,Uber payment,Payroll,-1437.36,7716.91
+2026-02-02,Delta Air Lines payment,Marketing,-2359.37,5357.54
+2026-03-03,Marriott payment,Income,-3027.60,2329.94
+2026-04-04,Figma payment,Software,-2062.91,267.03
+2026-05-05,Slack payment,Travel,-5621.14,-5354.11
+2026-06-06,Office Depot payment,Payroll,-3086.21,-8440.32
+2026-01-07,AWS payment,Marketing,-82.54,-8522.86
+2026-02-08,Starbucks payment,Income,-2761.20,-11284.06
+2026-03-09,Uber payment,Software,-5339.09,-16623.15
+2026-04-10,Delta Air Lines payment,Travel,-2376.02,-18999.17
+2026-05-11,Marriott deposit,Payroll,4413.41,-14585.76
+2026-06-12,Figma payment,Marketing,-2085.48,-16671.24
+2026-01-13,Slack payment,Income,-3215.40,-19886.64
+2026-02-14,Office Depot deposit,Software,4293.95,-15592.69
+2026-03-15,AWS payment,Travel,-4749.89,-20342.58
+2026-04-16,Starbucks payment,Payroll,-2033.24,-22375.82
+2026-05-17,Uber payment,Marketing,-3760.11,-26135.93
+2026-06-18,Delta Air Lines payment,Income,-591.12,-26727.05
+2026-01-19,Marriott payment,Software,-328.26,-27055.31
+2026-02-20,Figma payment,Travel,-5017.15,-32072.46
+2026-03-21,Slack payment,Payroll,-3801.89,-35874.35
+2026-04-22,Office Depot payment,Marketing,-1071.50,-36945.85
+2026-05-23,AWS deposit,Income,222.23,-36723.62
+2026-06-24,Starbucks payment,Software,-3443.36,-40166.98
+2026-01-25,Uber payment,Travel,-1337.28,-41504.26
+2026-02-26,Delta Air Lines payment,Payroll,-4663.97,-46168.23
+2026-03-27,Marriott payment,Marketing,-2794.20,-48962.43
+2026-04-01,Figma payment,Income,-5780.39,-54742.82
+2026-05-02,Slack deposit,Software,3610.68,-51132.14
+2026-06-03,Office Depot payment,Travel,-5657.94,-56790.08
+2026-01-04,AWS deposit,Payroll,5819.47,-50970.61
+2026-02-05,Starbucks deposit,Marketing,2291.83,-48678.78
+2026-03-06,Uber payment,Income,-4657.77,-53336.55
+2026-04-07,Delta Air Lines deposit,Software,4969.41,-48367.14
+2026-05-08,Marriott payment,Travel,-3300.12,-51667.26
+2026-06-09,Figma payment,Payroll,-3069.09,-54736.35
+2026-01-10,Slack payment,Marketing,-141.17,-54877.52
+2026-02-11,Office Depot payment,Income,-3861.55,-58739.07
+2026-03-12,AWS payment,Software,-4504.57,-63243.64
+2026-04-13,Starbucks payment,Travel,-547.11,-63790.75
+2026-05-14,Uber deposit,Payroll,731.45,-63059.30
+2026-06-15,Delta Air Lines payment,Marketing,-1025.02,-64084.32
+2026-01-16,Marriott payment,Income,-4253.92,-68338.24
+2026-02-17,Figma deposit,Software,4121.82,-64216.42
+2026-03-18,Slack deposit,Travel,817.88,-63398.54
+2026-04-19,Office Depot deposit,Payroll,3423.61,-59974.93
+2026-05-20,AWS deposit,Marketing,3013.85,-56961.08
+2026-06-21,Starbucks deposit,Income,2062.45,-54898.63
+2026-01-22,Uber payment,Software,-4842.52,-59741.15
+2026-02-23,Delta Air Lines payment,Travel,-2795.01,-62536.16
+2026-03-24,Marriott deposit,Payroll,2787.41,-59748.75
+2026-04-25,Figma deposit,Marketing,1359.32,-58389.43
+2026-05-26,Slack payment,Income,-5024.49,-63413.92
+2026-06-27,Office Depot deposit,Software,3256.74,-60157.18
+2026-01-01,AWS deposit,Travel,2366.09,-57791.09
+2026-02-02,Starbucks deposit,Payroll,3650.57,-54140.52
+2026-03-03,Uber deposit,Marketing,3767.53,-50372.99
+2026-04-04,Delta Air Lines payment,Income,-859.55,-51232.54
+2026-05-05,Marriott deposit,Software,4958.09,-46274.45
+2026-06-06,Figma deposit,Travel,4911.90,-41362.55
+2026-01-07,Slack payment,Payroll,-1518.25,-42880.80
+2026-02-08,Office Depot payment,Marketing,-3559.81,-46440.61
+2026-03-09,AWS deposit,Income,4734.43,-41706.18
+2026-04-10,Starbucks payment,Software,-40.39,-41746.57
+2026-05-11,Uber payment,Travel,-4376.64,-46123.21
+2026-06-12,Delta Air Lines payment,Payroll,-1466.73,-47589.94
+2026-01-13,Marriott payment,Marketing,-4310.66,-51900.60
+2026-02-14,Figma deposit,Income,5007.94,-46892.66
+2026-03-15,Slack payment,Software,-5212.68,-52105.34
+2026-04-16,Office Depot payment,Travel,-2803.42,-54908.76
+2026-05-17,AWS deposit,Payroll,2706.04,-52202.72
+2026-06-18,Starbucks payment,Marketing,-2717.85,-54920.57
+2026-01-19,Uber payment,Income,-1603.25,-56523.82
+2026-02-20,Delta Air Lines deposit,Software,464.09,-56059.73
+2026-03-21,Marriott deposit,Travel,2815.47,-53244.26
+2026-04-22,Figma deposit,Payroll,2247.56,-50996.70
+2026-05-23,Slack deposit,Marketing,1338.57,-49658.13
+2026-06-24,Office Depot payment,Income,-5596.94,-55255.07
+2026-01-25,AWS payment,Software,-4906.73,-60161.80
+2026-02-26,Starbucks payment,Travel,-619.76,-60781.56
+2026-03-27,Uber payment,Payroll,-3796.92,-64578.48
+2026-04-01,Delta Air Lines deposit,Marketing,4094.62,-60483.86
+2026-05-02,Marriott deposit,Income,2193.64,-58290.22
+2026-06-03,Figma payment,Software,-3745.17,-62035.39
+2026-01-04,Slack payment,Travel,-976.33,-63011.72
+2026-02-05,Office Depot payment,Payroll,-5422.10,-68433.82
+2026-03-06,AWS deposit,Marketing,2006.23,-66427.59
+2026-04-07,Starbucks payment,Income,-727.74,-67155.33
+2026-05-08,Uber payment,Software,-1437.58,-68592.91
+2026-06-09,Delta Air Lines payment,Travel,-671.48,-69264.39
+2026-01-10,Marriott payment,Payroll,-1597.08,-70861.47
+2026-02-11,Figma payment,Marketing,-3149.24,-74010.71
+2026-03-12,Slack deposit,Income,3970.60,-70040.11
+2026-04-13,Office Depot deposit,Software,2251.14,-67788.97
+2026-05-14,AWS payment,Travel,-5100.37,-72889.34
+2026-06-15,Starbucks payment,Payroll,-4519.22,-77408.56
+2026-01-16,Uber deposit,Marketing,5241.11,-72167.45
+2026-02-17,Delta Air Lines deposit,Income,3132.11,-69035.34
+2026-03-18,Marriott payment,Software,-1687.31,-70722.65
+2026-04-19,Figma payment,Travel,-4534.05,-75256.70
+2026-05-20,Slack payment,Payroll,-1213.23,-76469.93
+2026-06-21,Office Depot deposit,Marketing,1031.58,-75438.35
+2026-01-22,AWS payment,Income,-457.03,-75895.38
+2026-02-23,Starbucks deposit,Software,4300.45,-71594.93
+2026-03-24,Uber deposit,Travel,3627.18,-67967.75
+2026-04-25,Delta Air Lines deposit,Payroll,463.05,-67504.70
+2026-05-26,Marriott deposit,Marketing,3066.05,-64438.65
+2026-06-27,Figma payment,Income,-177.55,-64616.20
+2026-01-01,Slack deposit,Software,4303.51,-60312.69
+2026-02-02,Office Depot payment,Travel,-3049.46,-63362.15
+2026-03-03,AWS payment,Payroll,-656.94,-64019.09
+2026-04-04,Starbucks payment,Marketing,-5412.67,-69431.76
+2026-05-05,Uber payment,Income,-1570.39,-71002.15
+2026-06-06,Delta Air Lines payment,Software,-4000.22,-75002.37
+2026-01-07,Marriott payment,Travel,-5098.72,-80101.09
+2026-02-08,Figma deposit,Payroll,4195.19,-75905.90
+2026-03-09,Slack deposit,Marketing,582.80,-75323.10
+2026-04-10,Office Depot payment,Income,-2171.20,-77494.30
+2026-05-11,AWS payment,Software,-84.26,-77578.56
+2026-06-12,Starbucks payment,Travel,-2316.23,-79894.79
+2026-01-13,Uber payment,Payroll,-2818.83,-82713.62
+2026-02-14,Delta Air Lines payment,Marketing,-2604.83,-85318.45
+2026-03-15,Marriott payment,Income,-5100.61,-90419.06
+2026-04-16,Figma payment,Software,-4067.97,-94487.03
+2026-05-17,Slack deposit,Travel,1542.35,-92944.68
+2026-06-18,Office Depot payment,Payroll,-3954.05,-96898.73
+2026-01-19,AWS payment,Marketing,-2815.98,-99714.71
+2026-02-20,Starbucks deposit,Income,4547.90,-95166.81
+2026-03-21,Uber payment,Software,-1495.77,-96662.58
+2026-04-22,Delta Air Lines deposit,Travel,712.79,-95949.79
+2026-05-23,Marriott payment,Payroll,-3907.99,-99857.78
+2026-06-24,Figma payment,Marketing,-4029.38,-103887.16
+2026-01-25,Slack deposit,Income,4617.56,-99269.60
+2026-02-26,Office Depot deposit,Software,1632.01,-97637.59
+2026-03-27,AWS payment,Travel,-2869.16,-100506.75
+2026-04-01,Starbucks payment,Payroll,-4546.11,-105052.86
+2026-05-02,Uber deposit,Marketing,1069.87,-103982.99
+2026-06-03,Delta Air Lines payment,Income,-1262.73,-105245.72
+2026-01-04,Marriott deposit,Software,5816.98,-99428.74
+2026-02-05,Figma deposit,Travel,4345.54,-95083.20
+2026-03-06,Slack deposit,Payroll,336.45,-94746.75
+2026-04-07,Office Depot payment,Marketing,-4986.40,-99733.15
+2026-05-08,AWS payment,Income,-836.93,-100570.08
+2026-06-09,Starbucks deposit,Software,1372.34,-99197.74
+2026-01-10,Uber deposit,Travel,702.52,-98495.22
+2026-02-11,Delta Air Lines payment,Payroll,-5496.58,-103991.80
+2026-03-12,Marriott deposit,Marketing,900.22,-103091.58
+2026-04-13,Figma payment,Income,-447.32,-103538.90
+2026-05-14,Slack payment,Software,-862.51,-104401.41
+2026-06-15,Office Depot deposit,Travel,2076.94,-102324.47
+2026-01-16,AWS payment,Payroll,-2881.33,-105205.80
+2026-02-17,Starbucks payment,Marketing,-2275.55,-107481.35
+2026-03-18,Uber payment,Income,-2973.64,-110454.99
+2026-04-19,Delta Air Lines deposit,Software,5633.71,-104821.28
+2026-05-20,Marriott deposit,Travel,1699.38,-103121.90
+2026-06-21,Figma payment,Payroll,-1959.54,-105081.44
+2026-01-22,Slack payment,Marketing,-5902.86,-110984.30
+2026-02-23,Office Depot payment,Income,-3856.43,-114840.73
+2026-03-24,AWS payment,Software,-2125.02,-116965.75
+2026-04-25,Starbucks payment,Travel,-2162.67,-119128.42
+2026-05-26,Uber deposit,Payroll,975.65,-118152.77
+2026-06-27,Delta Air Lines payment,Marketing,-423.56,-118576.33
+2026-01-01,Marriott deposit,Income,2288.45,-116287.88
+2026-02-02,Figma payment,Software,-5589.29,-121877.17
+2026-03-03,Slack payment,Travel,-1990.63,-123867.80
+2026-04-04,Office Depot payment,Payroll,-3663.99,-127531.79
+2026-05-05,AWS deposit,Marketing,2397.65,-125134.14
+2026-06-06,Starbucks payment,Income,-924.15,-126058.29
+2026-01-07,Uber payment,Software,-4788.91,-130847.20
+2026-02-08,Delta Air Lines payment,Travel,-3569.98,-134417.18
+2026-03-09,Marriott payment,Payroll,-3720.90,-138138.08
+2026-04-10,Figma deposit,Marketing,5901.18,-132236.90
+2026-05-11,Slack deposit,Income,1151.81,-131085.09
+2026-06-12,Office Depot deposit,Software,1580.79,-129504.30
+2026-01-13,AWS deposit,Travel,361.25,-129143.05
+2026-02-14,Starbucks payment,Payroll,-4645.58,-133788.63
+2026-03-15,Uber deposit,Marketing,5325.32,-128463.31
+2026-04-16,Delta Air Lines payment,Income,-3031.99,-131495.30
+2026-05-17,Marriott payment,Software,-3838.57,-135333.87
+2026-06-18,Figma payment,Travel,-1956.84,-137290.71
+2026-01-19,Slack payment,Payroll,-4931.27,-142221.98
+2026-02-20,Office Depot deposit,Marketing,3676.45,-138545.53
+2026-03-21,AWS payment,Income,-4026.22,-142571.75
+2026-04-22,Starbucks payment,Software,-4681.34,-147253.09
+2026-05-23,Uber payment,Travel,-1557.34,-148810.43
+2026-06-24,Delta Air Lines payment,Payroll,-3200.20,-152010.63
+2026-01-25,Marriott payment,Marketing,-5470.47,-157481.10
+2026-02-26,Figma payment,Income,-5834.29,-163315.39
+2026-03-27,Slack deposit,Software,1811.16,-161504.23
+2026-04-01,Office Depot deposit,Travel,2114.94,-159389.29
+2026-05-02,AWS deposit,Payroll,3618.31,-155770.98
+2026-06-03,Starbucks deposit,Marketing,622.40,-155148.58
+2026-01-04,Uber payment,Income,-1110.26,-156258.84
+2026-02-05,Delta Air Lines deposit,Software,5949.71,-150309.13
+2026-03-06,Marriott payment,Travel,-993.28,-151302.41
+2026-04-07,Figma payment,Payroll,-5029.51,-156331.92
+2026-05-08,Slack deposit,Marketing,3993.61,-152338.31
+2026-06-09,Office Depot deposit,Income,2147.04,-150191.27
+2026-01-10,AWS payment,Software,-2839.30,-153030.57
+2026-02-11,Starbucks payment,Travel,-1120.05,-154150.62
+2026-03-12,Uber payment,Payroll,-237.86,-154388.48
+2026-04-13,Delta Air Lines payment,Marketing,-2561.66,-156950.14
+2026-05-14,Marriott payment,Income,-5277.79,-162227.93
+2026-06-15,Figma deposit,Software,4716.00,-157511.93
+2026-01-16,Slack payment,Travel,-3556.77,-161068.70
+2026-02-17,Office Depot deposit,Payroll,5973.41,-155095.29
+2026-03-18,AWS deposit,Marketing,2493.53,-152601.76
+2026-04-19,Starbucks payment,Income,-2598.82,-155200.58
+2026-05-20,Uber payment,Software,-3166.26,-158366.84
+2026-06-21,Delta Air Lines payment,Travel,-524.25,-158891.09
+2026-01-22,Marriott payment,Payroll,-4998.02,-163889.11
+2026-02-23,Figma payment,Marketing,-5897.46,-169786.57
+2026-03-24,Slack payment,Income,-3994.09,-173780.66
+2026-04-25,Office Depot deposit,Software,1480.15,-172300.51
+2026-05-26,AWS deposit,Travel,2489.26,-169811.25
+2026-06-27,Starbucks payment,Payroll,-5830.40,-175641.65
+2026-01-01,Uber payment,Marketing,-2821.19,-178462.84
+2026-02-02,Delta Air Lines deposit,Income,1216.44,-177246.40
+2026-03-03,Marriott payment,Software,-4334.27,-181580.67
+2026-04-04,Figma deposit,Travel,3423.45,-178157.22
+2026-05-05,Slack deposit,Payroll,1126.01,-177031.21
+2026-06-06,Office Depot payment,Marketing,-3856.98,-180888.19
+2026-01-07,AWS deposit,Income,4226.79,-176661.40
+2026-02-08,Starbucks deposit,Software,4402.59,-172258.81
+2026-03-09,Uber payment,Travel,-925.54,-173184.35
+2026-04-10,Delta Air Lines deposit,Payroll,445.06,-172739.29
+2026-05-11,Marriott deposit,Marketing,5028.89,-167710.40
+2026-06-12,Figma deposit,Income,3883.19,-163827.21
+2026-01-13,Slack payment,Software,-3380.85,-167208.06
+2026-02-14,Office Depot deposit,Travel,78.97,-167129.09
+2026-03-15,AWS deposit,Payroll,1339.48,-165789.61
+2026-04-16,Starbucks payment,Marketing,-5039.40,-170829.01
+2026-05-17,Uber payment,Income,-1464.21,-172293.22
+2026-06-18,Delta Air Lines payment,Software,-5883.64,-178176.86
+2026-01-19,Marriott payment,Travel,-4827.95,-183004.81
+2026-02-20,Figma deposit,Payroll,3379.42,-179625.39
+2026-03-21,Slack deposit,Marketing,1455.16,-178170.23
+2026-04-22,Office Depot payment,Income,-274.83,-178445.06
+2026-05-23,AWS payment,Software,-833.48,-179278.54
+2026-06-24,Starbucks payment,Travel,-1816.15,-181094.69
+2026-01-25,Uber payment,Payroll,-1545.26,-182639.95
+2026-02-26,Delta Air Lines deposit,Marketing,5365.68,-177274.27
+2026-03-27,Marriott deposit,Income,2307.63,-174966.64
+2026-04-01,Figma payment,Software,-3166.25,-178132.89
+2026-05-02,Slack payment,Travel,-1354.18,-179487.07
+2026-06-03,Office Depot payment,Payroll,-3966.73,-183453.80
+2026-01-04,AWS payment,Marketing,-2586.34,-186040.14
+2026-02-05,Starbucks deposit,Income,238.64,-185801.50
+2026-03-06,Uber deposit,Software,3609.42,-182192.08
+2026-04-07,Delta Air Lines deposit,Travel,61.56,-182130.52
+2026-05-08,Marriott payment,Payroll,-2055.48,-184186.00
+2026-06-09,Figma payment,Marketing,-3175.12,-187361.12
+2026-01-10,Slack payment,Income,-795.86,-188156.98
+2026-02-11,Office Depot payment,Software,-1175.75,-189332.73
+2026-03-12,AWS payment,Travel,-3225.44,-192558.17
+2026-04-13,Starbucks deposit,Payroll,1197.39,-191360.78
+2026-05-14,Uber deposit,Marketing,1035.89,-190324.89
+2026-06-15,Delta Air Lines payment,Income,-532.94,-190857.83
+2026-01-16,Marriott payment,Software,-2241.51,-193099.34
+2026-02-17,Figma deposit,Travel,3406.86,-189692.48
+2026-03-18,Slack payment,Payroll,-4999.93,-194692.41
+2026-04-19,Office Depot payment,Marketing,-2418.85,-197111.26
+2026-05-20,AWS payment,Income,-384.13,-197495.39
+2026-06-21,Starbucks payment,Software,-4806.95,-202302.34
+2026-01-22,Uber deposit,Travel,3110.40,-199191.94
+2026-02-23,Delta Air Lines payment,Payroll,-3651.83,-202843.77
+2026-03-24,Marriott payment,Marketing,-558.02,-203401.79
+2026-04-25,Figma payment,Income,-1198.76,-204600.55
+2026-05-26,Slack payment,Software,-3843.54,-208444.09
+2026-06-27,Office Depot payment,Travel,-1565.35,-210009.44
+2026-01-01,AWS payment,Payroll,-3332.87,-213342.31
+2026-02-02,Starbucks deposit,Marketing,4104.28,-209238.03
+2026-03-03,Uber payment,Income,-3378.70,-212616.73
+2026-04-04,Delta Air Lines payment,Software,-4409.12,-217025.85
+2026-05-05,Marriott payment,Travel,-537.31,-217563.16
+2026-06-06,Figma payment,Payroll,-2373.68,-219936.84
+2026-01-07,Slack payment,Marketing,-404.97,-220341.81
+2026-02-08,Office Depot deposit,Income,3580.13,-216761.68
+2026-03-09,AWS deposit,Software,1974.98,-214786.70
+2026-04-10,Starbucks payment,Travel,-4637.14,-219423.84
+2026-05-11,Uber payment,Payroll,-5359.21,-224783.05
+2026-06-12,Delta Air Lines deposit,Marketing,585.70,-224197.35
+2026-01-13,Marriott payment,Income,-241.17,-224438.52
+2026-02-14,Figma deposit,Software,4256.32,-220182.20
+2026-03-15,Slack deposit,Travel,863.86,-219318.34
+2026-04-16,Office Depot payment,Payroll,-3136.20,-222454.54
+2026-05-17,AWS payment,Marketing,-2233.32,-224687.86
+2026-06-18,Starbucks payment,Income,-3920.60,-228608.46
+2026-01-19,Uber payment,Software,-3654.16,-232262.62
+2026-02-20,Delta Air Lines deposit,Travel,2301.18,-229961.44
+2026-03-21,Marriott payment,Payroll,-5328.21,-235289.65
+2026-04-22,Figma payment,Marketing,-4568.43,-239858.08
+2026-05-23,Slack deposit,Income,1791.61,-238066.47
+2026-06-24,Office Depot deposit,Software,4098.98,-233967.49
+2026-01-25,AWS payment,Travel,-1803.79,-235771.28
+2026-02-26,Starbucks payment,Payroll,-2764.61,-238535.89
+2026-03-27,Uber payment,Marketing,-4409.85,-242945.74
+2026-04-01,Delta Air Lines payment,Income,-4448.14,-247393.88
+2026-05-02,Marriott payment,Software,-498.95,-247892.83
+2026-06-03,Figma payment,Travel,-200.21,-248093.04
+2026-01-04,Slack deposit,Payroll,4812.17,-243280.87
+2026-02-05,Office Depot payment,Marketing,-1892.06,-245172.93
+2026-03-06,AWS deposit,Income,2278.57,-242894.36
+2026-04-07,Starbucks payment,Software,-483.58,-243377.94
+2026-05-08,Uber deposit,Travel,1171.41,-242206.53
+2026-06-09,Delta Air Lines deposit,Payroll,5982.92,-236223.61
+2026-01-10,Marriott payment,Marketing,-5303.78,-241527.39
+2026-02-11,Figma deposit,Income,5851.63,-235675.76
+2026-03-12,Slack payment,Software,-4634.07,-240309.83
+2026-04-13,Office Depot deposit,Travel,739.57,-239570.26
+2026-05-14,AWS deposit,Payroll,3655.22,-235915.04
+2026-06-15,Starbucks payment,Marketing,-3981.10,-239896.14
+2026-01-16,Uber deposit,Income,2102.69,-237793.45
+2026-02-17,Delta Air Lines deposit,Software,4105.05,-233688.40
+2026-03-18,Marriott payment,Travel,-4342.70,-238031.10
+2026-04-19,Figma deposit,Payroll,2552.95,-235478.15
+2026-05-20,Slack payment,Marketing,-4465.89,-239944.04
+2026-06-21,Office Depot payment,Income,-5771.05,-245715.09
+2026-01-22,AWS payment,Software,-5214.60,-250929.69
+2026-02-23,Starbucks payment,Travel,-2704.65,-253634.34
+2026-03-24,Uber deposit,Payroll,585.66,-253048.68
+2026-04-25,Delta Air Lines deposit,Marketing,5313.15,-247735.53
+2026-05-26,Marriott payment,Income,-3826.88,-251562.41
+2026-06-27,Figma payment,Software,-2061.22,-253623.63
+2026-01-01,Slack payment,Travel,-4792.87,-258416.50
+2026-02-02,Office Depot deposit,Payroll,2019.99,-256396.51
+2026-03-03,AWS deposit,Marketing,771.57,-255624.94
+2026-04-04,Starbucks payment,Income,-5474.38,-261099.32
+2026-05-05,Uber payment,Software,-3190.91,-264290.23
+2026-06-06,Delta Air Lines payment,Travel,-5325.48,-269615.71
+2026-01-07,Marriott deposit,Payroll,4521.03,-265094.68
+2026-02-08,Figma payment,Marketing,-5130.87,-270225.55
+2026-03-09,Slack payment,Income,-1543.00,-271768.55
+2026-04-10,Office Depot payment,Software,-4273.82,-276042.37
+2026-05-11,AWS payment,Travel,-4308.52,-280350.89
+2026-06-12,Starbucks payment,Payroll,-1196.05,-281546.94
+2026-01-13,Uber payment,Marketing,-1027.67,-282574.61
+2026-02-14,Delta Air Lines deposit,Income,3877.94,-278696.67
+2026-03-15,Marriott deposit,Software,5065.61,-273631.06
+2026-04-16,Figma payment,Travel,-3649.33,-277280.39
+2026-05-17,Slack payment,Payroll,-5626.31,-282906.70
+2026-06-18,Office Depot payment,Marketing,-3826.51,-286733.21
+2026-01-19,AWS payment,Income,-3976.72,-290709.93
+2026-02-20,Starbucks payment,Software,-5440.89,-296150.82
+2026-03-21,Uber payment,Travel,-4464.95,-300615.77
+2026-04-22,Delta Air Lines payment,Payroll,-407.77,-301023.54
+2026-05-23,Marriott payment,Marketing,-5654.77,-306678.31
+2026-06-24,Figma payment,Income,-2669.79,-309348.10
+2026-01-25,Slack payment,Software,-5834.49,-315182.59
+2026-02-26,Office Depot deposit,Travel,4082.77,-311099.82
+2026-03-27,AWS payment,Payroll,-475.50,-311575.32
+2026-04-01,Starbucks deposit,Marketing,899.61,-310675.71
+2026-05-02,Uber payment,Income,-3227.15,-313902.86
+2026-06-03,Delta Air Lines payment,Software,-596.72,-314499.58
+2026-01-04,Marriott deposit,Travel,115.24,-314384.34
+2026-02-05,Figma deposit,Payroll,2294.92,-312089.42
+2026-03-06,Slack deposit,Marketing,1131.88,-310957.54
+2026-04-07,Office Depot deposit,Income,1047.72,-309909.82

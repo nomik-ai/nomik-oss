@@ -1,0 +1,37 @@
+# workspaces-api — staging overrides. Non-secret committed; secrets + deploy
+# hosts resolve from .env via ${VAR}.
+
+database:
+  host: ${POSTGRES_HOST} # supplied per deploy — Coolify supplies POSTGRES_HOST, not DB_HOST
+  port: 5432
+  database: agentworkspace_auth
+  username: agentworkspace_app # D50 demoted runtime role — NOT ${POSTGRES_USER} (that is the `nomik` migration superuser)
+  password: ${POSTGRES_PASSWORD} # secret
+
+nats:
+  url: ${NATS_URL}
+
+cors:
+  origins: ${ALLOWED_ORIGINS}
+
+peers:
+  accountsApiUrl: ${ACCOUNTS_API_URL}
+  agentsApiUrl: ${AGENTS_API_URL}
+  runtimeApiUrl: ${RUNTIME_API_URL}
+  ws3ApiUrl: ${WS3_API_URL}
+
+appUrl: ${APP_URL}
+publicIssuerUrl: ${NOMIK_PUBLIC_ISSUER_URL:-https://app.nomik.ai}
+
+connectors:
+  callbackBaseUrl: ${CONNECTORS_CALLBACK_BASE_URL}
+
+publicApiBaseUrl: ${PUBLIC_API_BASE_URL}
+
+livekit:
+  url: ${LIVEKIT_URL}
+
+stripe:
+  successUrl: ${STRIPE_CHECKOUT_SUCCESS_URL}
+  cancelUrl: ${STRIPE_CHECKOUT_CANCEL_URL}
+  portalReturnUrl: ${STRIPE_PORTAL_RETURN_URL}

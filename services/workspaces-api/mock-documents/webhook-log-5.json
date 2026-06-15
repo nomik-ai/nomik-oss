@@ -1,0 +1,1447 @@
+{
+  "kind": "webhook-log",
+  "exportedAt": "2026-06-01T12:00:00Z",
+  "count": 180,
+  "records": [
+    {
+      "id": "rec_f51ae5fa51b4",
+      "ts": "2026-01-01T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 206.88,
+      "ok": false
+    },
+    {
+      "id": "rec_4b5c879c37a1",
+      "ts": "2026-02-02T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 491.49,
+      "ok": true
+    },
+    {
+      "id": "rec_9e01a639058f",
+      "ts": "2026-03-03T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 13.75,
+      "ok": true
+    },
+    {
+      "id": "rec_fa3c940997ab",
+      "ts": "2026-04-04T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 393.86,
+      "ok": true
+    },
+    {
+      "id": "rec_4eaaca46c542",
+      "ts": "2026-05-05T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 882.05,
+      "ok": true
+    },
+    {
+      "id": "rec_960a3b762103",
+      "ts": "2026-06-06T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 637.52,
+      "ok": true
+    },
+    {
+      "id": "rec_fbe14fe3c7ef",
+      "ts": "2026-01-07T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 91.49,
+      "ok": true
+    },
+    {
+      "id": "rec_471ee722d6c4",
+      "ts": "2026-02-08T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 603.2,
+      "ok": false
+    },
+    {
+      "id": "rec_98a53297d93b",
+      "ts": "2026-03-09T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 839.18,
+      "ok": true
+    },
+    {
+      "id": "rec_e297e2bea19f",
+      "ts": "2026-04-10T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 490.27,
+      "ok": true
+    },
+    {
+      "id": "rec_48d278418c69",
+      "ts": "2026-05-11T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 379.47,
+      "ok": true
+    },
+    {
+      "id": "rec_90aeb0bf247f",
+      "ts": "2026-06-12T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 192.05,
+      "ok": true
+    },
+    {
+      "id": "rec_e51ede1f38ad",
+      "ts": "2026-01-13T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 651.22,
+      "ok": true
+    },
+    {
+      "id": "rec_498dca637c36",
+      "ts": "2026-02-14T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 188.26,
+      "ok": true
+    },
+    {
+      "id": "rec_95746aa99441",
+      "ts": "2026-03-15T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 965.08,
+      "ok": false
+    },
+    {
+      "id": "rec_ea2495104c50",
+      "ts": "2026-04-16T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 83.28,
+      "ok": true
+    },
+    {
+      "id": "rec_32fa9edaf557",
+      "ts": "2026-05-17T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 359.03,
+      "ok": true
+    },
+    {
+      "id": "rec_98353d7b6429",
+      "ts": "2026-06-18T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 388.45,
+      "ok": true
+    },
+    {
+      "id": "rec_e2924ac048ef",
+      "ts": "2026-01-19T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 337.47,
+      "ok": true
+    },
+    {
+      "id": "rec_37d1af366bda",
+      "ts": "2026-02-20T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 30.4,
+      "ok": true
+    },
+    {
+      "id": "rec_933bf5fd181d",
+      "ts": "2026-03-21T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 697.75,
+      "ok": true
+    },
+    {
+      "id": "rec_e456ecf8c664",
+      "ts": "2026-04-22T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 427.94,
+      "ok": false
+    },
+    {
+      "id": "rec_3a987462ce73",
+      "ts": "2026-05-23T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 333.2,
+      "ok": true
+    },
+    {
+      "id": "rec_84ff9fe8bf1e",
+      "ts": "2026-06-24T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 879.26,
+      "ok": true
+    },
+    {
+      "id": "rec_e96f1b3560a2",
+      "ts": "2026-01-25T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 93.7,
+      "ok": true
+    },
+    {
+      "id": "rec_36e570d40963",
+      "ts": "2026-02-26T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 2.2,
+      "ok": true
+    },
+    {
+      "id": "rec_85a39025dff5",
+      "ts": "2026-03-27T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 297.68,
+      "ok": true
+    },
+    {
+      "id": "rec_ed8f0a87535a",
+      "ts": "2026-04-01T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 135.55,
+      "ok": true
+    },
+    {
+      "id": "rec_365bdb36fb01",
+      "ts": "2026-05-02T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 134.93,
+      "ok": false
+    },
+    {
+      "id": "rec_8e27bee3c473",
+      "ts": "2026-06-03T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 500.65,
+      "ok": true
+    },
+    {
+      "id": "rec_d1c4df84b5fa",
+      "ts": "2026-01-04T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 290.52,
+      "ok": true
+    },
+    {
+      "id": "rec_370f7517033b",
+      "ts": "2026-02-05T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 603.53,
+      "ok": true
+    },
+    {
+      "id": "rec_8fdb4691e60a",
+      "ts": "2026-03-06T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 468.45,
+      "ok": true
+    },
+    {
+      "id": "rec_d7726065f5e1",
+      "ts": "2026-04-07T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 389.94,
+      "ok": true
+    },
+    {
+      "id": "rec_3073f38ff9a5",
+      "ts": "2026-05-08T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 413.02,
+      "ok": true
+    },
+    {
+      "id": "rec_842d563da78e",
+      "ts": "2026-06-09T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 111.65,
+      "ok": false
+    },
+    {
+      "id": "rec_d96bb141ac6e",
+      "ts": "2026-01-10T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 327.39,
+      "ok": true
+    },
+    {
+      "id": "rec_213794af12b4",
+      "ts": "2026-02-11T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 285.87,
+      "ok": true
+    },
+    {
+      "id": "rec_87722b49fdd2",
+      "ts": "2026-03-12T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 585.81,
+      "ok": true
+    },
+    {
+      "id": "rec_d1df479f2c82",
+      "ts": "2026-04-13T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 590.76,
+      "ok": true
+    },
+    {
+      "id": "rec_2689abba3a39",
+      "ts": "2026-05-14T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 141.23,
+      "ok": true
+    },
+    {
+      "id": "rec_8abe1a383b99",
+      "ts": "2026-06-15T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 604.27,
+      "ok": true
+    },
+    {
+      "id": "rec_d383d9ce4d26",
+      "ts": "2026-01-16T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 354.79,
+      "ok": false
+    },
+    {
+      "id": "rec_2b56a48d1312",
+      "ts": "2026-02-17T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 20.43,
+      "ok": true
+    },
+    {
+      "id": "rec_732b8cbeba53",
+      "ts": "2026-03-18T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 932.02,
+      "ok": true
+    },
+    {
+      "id": "rec_d8a32682f2e9",
+      "ts": "2026-04-19T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 931.71,
+      "ok": true
+    },
+    {
+      "id": "rec_2aabaf20bc1f",
+      "ts": "2026-05-20T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 553.59,
+      "ok": true
+    },
+    {
+      "id": "rec_74ef1edefc11",
+      "ts": "2026-06-21T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 9.13,
+      "ok": true
+    },
+    {
+      "id": "rec_dcbc6b8dcb93",
+      "ts": "2026-01-22T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 450,
+      "ok": true
+    },
+    {
+      "id": "rec_2588c1cee568",
+      "ts": "2026-02-23T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 506.47,
+      "ok": false
+    },
+    {
+      "id": "rec_7d54abb8111b",
+      "ts": "2026-03-24T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 900.53,
+      "ok": true
+    },
+    {
+      "id": "rec_c1c427acff2e",
+      "ts": "2026-04-25T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 23.76,
+      "ok": true
+    },
+    {
+      "id": "rec_264c63ed9a04",
+      "ts": "2026-05-26T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 251.53,
+      "ok": true
+    },
+    {
+      "id": "rec_7e183c659720",
+      "ts": "2026-06-27T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 450.59,
+      "ok": true
+    },
+    {
+      "id": "rec_ce940227c419",
+      "ts": "2026-01-01T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 858.3,
+      "ok": true
+    },
+    {
+      "id": "rec_2fb0639662e7",
+      "ts": "2026-02-02T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 534.23,
+      "ok": true
+    },
+    {
+      "id": "rec_75fb8deabce0",
+      "ts": "2026-03-03T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 172.5,
+      "ok": false
+    },
+    {
+      "id": "rec_c898230cfd8d",
+      "ts": "2026-04-04T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 643.41,
+      "ok": true
+    },
+    {
+      "id": "rec_1396f74f84e0",
+      "ts": "2026-05-05T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 334.45,
+      "ok": true
+    },
+    {
+      "id": "rec_78305bf46dfe",
+      "ts": "2026-06-06T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 588.76,
+      "ok": true
+    },
+    {
+      "id": "rec_c00c35752f53",
+      "ts": "2026-01-07T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 900.46,
+      "ok": true
+    },
+    {
+      "id": "rec_154a90601040",
+      "ts": "2026-02-08T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 377.45,
+      "ok": true
+    },
+    {
+      "id": "rec_71b45873835f",
+      "ts": "2026-03-09T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 50.88,
+      "ok": true
+    },
+    {
+      "id": "rec_c2c0c694d4f8",
+      "ts": "2026-04-10T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 585.36,
+      "ok": false
+    },
+    {
+      "id": "rec_1c2de3f1708d",
+      "ts": "2026-05-11T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 598.45,
+      "ok": true
+    },
+    {
+      "id": "rec_62687a8f60a3",
+      "ts": "2026-06-12T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 187.03,
+      "ok": true
+    },
+    {
+      "id": "rec_ca3c55e375c0",
+      "ts": "2026-01-13T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 660.3,
+      "ok": true
+    },
+    {
+      "id": "rec_1d2031e187ba",
+      "ts": "2026-02-14T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 255.36,
+      "ok": true
+    },
+    {
+      "id": "rec_632c1bab96dc",
+      "ts": "2026-03-15T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 783.71,
+      "ok": true
+    },
+    {
+      "id": "rec_cf4110c8f2bb",
+      "ts": "2026-04-16T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 490.47,
+      "ok": true
+    },
+    {
+      "id": "rec_14c5ce947c2a",
+      "ts": "2026-05-17T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 937.98,
+      "ok": false
+    },
+    {
+      "id": "rec_6c9198887802",
+      "ts": "2026-06-18T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 124.36,
+      "ok": true
+    },
+    {
+      "id": "rec_b9c4d6566e00",
+      "ts": "2026-01-19T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 914.4,
+      "ok": true
+    },
+    {
+      "id": "rec_1c394c0c6294",
+      "ts": "2026-02-20T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 936.29,
+      "ok": true
+    },
+    {
+      "id": "rec_61e3af2e41c4",
+      "ts": "2026-03-21T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 626.76,
+      "ok": true
+    },
+    {
+      "id": "rec_b581212ec1f2",
+      "ts": "2026-04-22T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 966.4,
+      "ok": true
+    },
+    {
+      "id": "rec_1eeded2c1839",
+      "ts": "2026-05-23T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 387.51,
+      "ok": true
+    },
+    {
+      "id": "rec_642884ce65ea",
+      "ts": "2026-06-24T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 594.24,
+      "ok": false
+    },
+    {
+      "id": "rec_be080aec010f",
+      "ts": "2026-01-25T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 763.54,
+      "ok": true
+    },
+    {
+      "id": "rec_020ddc6d0ae8",
+      "ts": "2026-02-26T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 16.94,
+      "ok": true
+    },
+    {
+      "id": "rec_6c0f77869854",
+      "ts": "2026-03-27T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 900.94,
+      "ok": true
+    },
+    {
+      "id": "rec_bfbc1b29ebe2",
+      "ts": "2026-04-01T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 381.6,
+      "ok": true
+    },
+    {
+      "id": "rec_07150cb32366",
+      "ts": "2026-05-02T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 565.33,
+      "ok": true
+    },
+    {
+      "id": "rec_60e1d53ba786",
+      "ts": "2026-06-03T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 960.18,
+      "ok": true
+    },
+    {
+      "id": "rec_b82dcd1e527b",
+      "ts": "2026-01-04T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 383,
+      "ok": false
+    },
+    {
+      "id": "rec_0c215d8f260d",
+      "ts": "2026-02-05T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 365.49,
+      "ok": true
+    },
+    {
+      "id": "rec_51a5d4dd171c",
+      "ts": "2026-03-06T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 202.97,
+      "ok": true
+    },
+    {
+      "id": "rec_b9e16e4e0810",
+      "ts": "2026-04-07T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 956.5,
+      "ok": true
+    },
+    {
+      "id": "rec_016278359dc4",
+      "ts": "2026-05-08T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 942.46,
+      "ok": true
+    },
+    {
+      "id": "rec_5919f4c34b71",
+      "ts": "2026-06-09T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 831.8,
+      "ok": true
+    },
+    {
+      "id": "rec_bef15e8ffacf",
+      "ts": "2026-01-10T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 40.74,
+      "ok": true
+    },
+    {
+      "id": "rec_03f1bced7a99",
+      "ts": "2026-02-11T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 225.53,
+      "ok": false
+    },
+    {
+      "id": "rec_5bc5c9e00823",
+      "ts": "2026-03-12T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 542.17,
+      "ok": true
+    },
+    {
+      "id": "rec_b15f36b219d3",
+      "ts": "2026-04-13T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 261.29,
+      "ok": true
+    },
+    {
+      "id": "rec_0b6d3ab0bf22",
+      "ts": "2026-05-14T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 169.79,
+      "ok": true
+    },
+    {
+      "id": "rec_50a41dea6527",
+      "ts": "2026-06-15T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 950.48,
+      "ok": true
+    },
+    {
+      "id": "rec_a4cd1ef458c4",
+      "ts": "2026-01-16T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 349.47,
+      "ok": true
+    },
+    {
+      "id": "rec_0d2ad0dac26f",
+      "ts": "2026-02-17T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 603.61,
+      "ok": true
+    },
+    {
+      "id": "rec_55f6b4eaa071",
+      "ts": "2026-03-18T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 313.81,
+      "ok": false
+    },
+    {
+      "id": "rec_ad35ced3098c",
+      "ts": "2026-04-19T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 519.44,
+      "ok": true
+    },
+    {
+      "id": "rec_013209474862",
+      "ts": "2026-05-20T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 966.46,
+      "ok": true
+    },
+    {
+      "id": "rec_5149a2311437",
+      "ts": "2026-06-21T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 489.74,
+      "ok": true
+    },
+    {
+      "id": "rec_aef9922a110a",
+      "ts": "2026-01-22T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 434.74,
+      "ok": true
+    },
+    {
+      "id": "rec_f652f9993359",
+      "ts": "2026-02-23T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 369.17,
+      "ok": true
+    },
+    {
+      "id": "rec_5f2ec201373d",
+      "ts": "2026-03-24T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 993.31,
+      "ok": true
+    },
+    {
+      "id": "rec_a76ac120a8ad",
+      "ts": "2026-04-25T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 273.56,
+      "ok": false
+    },
+    {
+      "id": "rec_fb65b7abad54",
+      "ts": "2026-05-26T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 616.87,
+      "ok": true
+    },
+    {
+      "id": "rec_50d26421ecd2",
+      "ts": "2026-06-27T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 947.09,
+      "ok": true
+    },
+    {
+      "id": "rec_a81e5c149fe1",
+      "ts": "2026-01-01T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 627.7,
+      "ok": true
+    },
+    {
+      "id": "rec_f07a1e5806a6",
+      "ts": "2026-02-02T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 43.17,
+      "ok": true
+    },
+    {
+      "id": "rec_4846e199d24c",
+      "ts": "2026-03-03T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 57.43,
+      "ok": true
+    },
+    {
+      "id": "rec_afd6f6b04443",
+      "ts": "2026-04-04T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 557.03,
+      "ok": true
+    },
+    {
+      "id": "rec_f23ea9b01caf",
+      "ts": "2026-05-05T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 253.46,
+      "ok": false
+    },
+    {
+      "id": "rec_4d9808376ad9",
+      "ts": "2026-06-06T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 992.48,
+      "ok": true
+    },
+    {
+      "id": "rec_a234eff38001",
+      "ts": "2026-01-07T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 241.64,
+      "ok": true
+    },
+    {
+      "id": "rec_faaa590db96e",
+      "ts": "2026-02-08T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 104.43,
+      "ok": true
+    },
+    {
+      "id": "rec_4f5c99661f77",
+      "ts": "2026-03-09T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 221.67,
+      "ok": true
+    },
+    {
+      "id": "rec_9bd61ee3ed76",
+      "ts": "2026-04-10T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 793.88,
+      "ok": true
+    },
+    {
+      "id": "rec_fc57c7d826dd",
+      "ts": "2026-05-11T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 630.53,
+      "ok": true
+    },
+    {
+      "id": "rec_46c4e425c262",
+      "ts": "2026-06-12T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 6.54,
+      "ok": false
+    },
+    {
+      "id": "rec_9c7a818e9bd2",
+      "ts": "2026-01-13T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 277.25,
+      "ok": true
+    },
+    {
+      "id": "rec_f4db5c32f3e2",
+      "ts": "2026-02-14T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 862.42,
+      "ok": true
+    },
+    {
+      "id": "rec_47c63325d98f",
+      "ts": "2026-03-15T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 439.6,
+      "ok": true
+    },
+    {
+      "id": "rec_9d470d2331bc",
+      "ts": "2026-04-16T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 783.31,
+      "ok": true
+    },
+    {
+      "id": "rec_e9e38486c5ae",
+      "ts": "2026-05-17T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 334.11,
+      "ok": true
+    },
+    {
+      "id": "rec_4e5bc7127d02",
+      "ts": "2026-06-18T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 652.29,
+      "ok": true
+    },
+    {
+      "id": "rec_96279950bb94",
+      "ts": "2026-01-19T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 336.34,
+      "ok": false
+    },
+    {
+      "id": "rec_e364179e67a4",
+      "ts": "2026-02-20T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 94.53,
+      "ok": true
+    },
+    {
+      "id": "rec_46cf4d40b4e9",
+      "ts": "2026-03-21T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 552.18,
+      "ok": true
+    },
+    {
+      "id": "rec_9b04e547d6bf",
+      "ts": "2026-04-22T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 376.11,
+      "ok": true
+    },
+    {
+      "id": "rec_efb77405d8a0",
+      "ts": "2026-05-23T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 134.9,
+      "ok": true
+    },
+    {
+      "id": "rec_3783ee6f5a14",
+      "ts": "2026-06-24T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 238.97,
+      "ok": true
+    },
+    {
+      "id": "rec_9ece8502a73f",
+      "ts": "2026-01-25T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 919.22,
+      "ok": true
+    },
+    {
+      "id": "rec_e82b99513a07",
+      "ts": "2026-02-26T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 787.69,
+      "ok": false
+    },
+    {
+      "id": "rec_3c6afc2189b8",
+      "ts": "2026-03-27T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 815.95,
+      "ok": true
+    },
+    {
+      "id": "rec_9695f4c89ebd",
+      "ts": "2026-04-01T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 380.97,
+      "ok": true
+    },
+    {
+      "id": "rec_e9df238f08f9",
+      "ts": "2026-05-02T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 790.67,
+      "ok": true
+    },
+    {
+      "id": "rec_31bc70a35560",
+      "ts": "2026-06-03T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 918.94,
+      "ok": true
+    },
+    {
+      "id": "rec_8a8ebf0e992b",
+      "ts": "2026-01-04T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 449.78,
+      "ok": true
+    },
+    {
+      "id": "rec_e254b05aa16f",
+      "ts": "2026-02-05T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 20.21,
+      "ok": true
+    },
+    {
+      "id": "rec_36fe14a5fa3c",
+      "ts": "2026-03-06T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 90.68,
+      "ok": false
+    },
+    {
+      "id": "rec_8b336a7b3161",
+      "ts": "2026-04-07T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 911.42,
+      "ok": true
+    },
+    {
+      "id": "rec_e3084216a466",
+      "ts": "2026-05-08T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 850.93,
+      "ok": true
+    },
+    {
+      "id": "rec_3bdb5a230640",
+      "ts": "2026-06-09T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 470.34,
+      "ok": true
+    },
+    {
+      "id": "rec_83a069b2fda2",
+      "ts": "2026-01-10T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 127.31,
+      "ok": true
+    },
+    {
+      "id": "rec_d817315896b0",
+      "ts": "2026-02-11T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 333.37,
+      "ok": true
+    },
+    {
+      "id": "rec_3d98bd2186b2",
+      "ts": "2026-03-12T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 42.38,
+      "ok": true
+    },
+    {
+      "id": "rec_8564972642f4",
+      "ts": "2026-04-13T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 361.92,
+      "ok": false
+    },
+    {
+      "id": "rec_db8b8120e219",
+      "ts": "2026-05-14T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 225.19,
+      "ok": true
+    },
+    {
+      "id": "rec_350c4a1d73d7",
+      "ts": "2026-06-15T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 622.57,
+      "ok": true
+    },
+    {
+      "id": "rec_8abc76ff0b30",
+      "ts": "2026-01-16T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 857.4,
+      "ok": true
+    },
+    {
+      "id": "rec_dee4f2cde4bc",
+      "ts": "2026-02-17T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 435.45,
+      "ok": true
+    },
+    {
+      "id": "rec_26b04fe1d115",
+      "ts": "2026-03-18T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 628.64,
+      "ok": true
+    },
+    {
+      "id": "rec_8f8cb52dfc7e",
+      "ts": "2026-04-19T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 545.93,
+      "ok": true
+    },
+    {
+      "id": "rec_d7588f35da2d",
+      "ts": "2026-05-20T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 257.23,
+      "ok": false
+    },
+    {
+      "id": "rec_2b0926e19079",
+      "ts": "2026-06-21T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 140.13,
+      "ok": true
+    },
+    {
+      "id": "rec_8bd7dec5e7a7",
+      "ts": "2026-01-22T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 378.45,
+      "ok": true
+    },
+    {
+      "id": "rec_d81c105580cb",
+      "ts": "2026-02-23T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 816.19,
+      "ok": true
+    },
+    {
+      "id": "rec_20e8fac4b060",
+      "ts": "2026-03-24T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 192.73,
+      "ok": true
+    },
+    {
+      "id": "rec_79b44453e4c8",
+      "ts": "2026-04-25T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 803.75,
+      "ok": true
+    },
+    {
+      "id": "rec_d181ad31b686",
+      "ts": "2026-05-26T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 115.4,
+      "ok": true
+    },
+    {
+      "id": "rec_25cf02b6f086",
+      "ts": "2026-06-27T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 256.61,
+      "ok": false
+    },
+    {
+      "id": "rec_7a70674bd04d",
+      "ts": "2026-01-01T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 88.06,
+      "ok": true
+    },
+    {
+      "id": "rec_d2453fec2bd1",
+      "ts": "2026-02-02T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 389.66,
+      "ok": true
+    },
+    {
+      "id": "rec_21c104aedc39",
+      "ts": "2026-03-03T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 13.69,
+      "ok": true
+    },
+    {
+      "id": "rec_72ede2dd2411",
+      "ts": "2026-04-04T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 154,
+      "ok": true
+    },
+    {
+      "id": "rec_c90f753117eb",
+      "ts": "2026-05-05T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 274.62,
+      "ok": true
+    },
+    {
+      "id": "rec_2cc5aaf57c41",
+      "ts": "2026-06-06T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 106.17,
+      "ok": true
+    },
+    {
+      "id": "rec_77c3fabd4426",
+      "ts": "2026-01-07T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 297.32,
+      "ok": false
+    },
+    {
+      "id": "rec_cc6d5d74c6e9",
+      "ts": "2026-02-08T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 690.9,
+      "ok": true
+    },
+    {
+      "id": "rec_243937ecc30d",
+      "ts": "2026-03-09T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 953.22,
+      "ok": true
+    },
+    {
+      "id": "rec_7c050164c020",
+      "ts": "2026-04-10T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 384.15,
+      "ok": true
+    },
+    {
+      "id": "rec_c4e1ebd3f051",
+      "ts": "2026-05-11T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 42.7,
+      "ok": true
+    },
+    {
+      "id": "rec_15fdc91b7fa3",
+      "ts": "2026-06-12T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 597.57,
+      "ok": true
+    },
+    {
+      "id": "rec_7f5aeda0d8d3",
+      "ts": "2026-01-13T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 512.8,
+      "ok": true
+    },
+    {
+      "id": "rec_c6957c0c62f8",
+      "ts": "2026-02-14T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 988.45,
+      "ok": false
+    },
+    {
+      "id": "rec_1e6156746e1b",
+      "ts": "2026-03-15T12:00:00Z",
+      "type": "create",
+      "actor": "svc",
+      "amount": 220.38,
+      "ok": true
+    },
+    {
+      "id": "rec_7faf32d02be5",
+      "ts": "2026-04-16T12:00:00Z",
+      "type": "update",
+      "actor": "admin",
+      "amount": 414.16,
+      "ok": true
+    },
+    {
+      "id": "rec_c7591d2b1ec5",
+      "ts": "2026-05-17T12:00:00Z",
+      "type": "delete",
+      "actor": "system",
+      "amount": 283.6,
+      "ok": true
+    },
+    {
+      "id": "rec_137145b5c0d1",
+      "ts": "2026-06-18T12:00:00Z",
+      "type": "sync",
+      "actor": "user",
+      "amount": 278.65,
+      "ok": true
+    }
+  ]
+}

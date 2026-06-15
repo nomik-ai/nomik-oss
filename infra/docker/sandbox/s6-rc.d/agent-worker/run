@@ -1,0 +1,55 @@
+#!/command/with-contenv bash
+# Autonomous agent worker — supervised by s6 (docs/specs/AGENT-RUNTIME/AGENT-GRACEFUL-LIFECYCLE.md).
+#
+# Graceful stop: on container stop / `s6-svc -d`, s6-supervise sends SIGTERM to THIS process directly
+# (s6 knows the real pid — no su indirection, no /tmp pid file). The worker's beginDrain finishes the
+# in-flight execution tree (every thread + nested sub-agents), acks, nc.drain()s, then exits. The
+# service's `timeout-kill` (130s) bounds the wait before s6 escalates to SIGKILL; an over-deadline
+# turn stays unacked and JetStream redelivers it to the next container (no loss).
+#
+# Privilege drop via s6-setuidgid (the Claude SDK refuses to run as root in bypassPermissions mode) —
+# no `su -c` string interpolation. instrument.cjs is preloaded so Sentry's require-in-the-middle hooks
+# patch the AI SDKs before any worker code runs.
+cd /workspace/agent/workspace 2>/dev/null || cd /workspace
+
+if [ "${AUTONOMOUS:-true}" != "true" ]; then
+  # Interactive-only sandbox: no autonomous worker. Notify s6 ready + write the healthcheck marker,
+  # then idle (no restart storm). The PTY escape-hatch attaches via `docker exec`.
+  printf '\n' >&3 2>/dev/null || true
+  : > /tmp/agent-worker.ready 2>/dev/null || true
+  exec sleep infinity
+fi
+
+export HOME=/home/agent
+# SANDBOX-MEMORY-DIET tuning. Two flags, two reasons:
+#
+# 1. --max-old-space-size=112  (P6, 2026-05-30 — REVERSES P4's "no cap" decision)
+#
+#    P4 trusted libuv 1.45+'s cgroup-derived heuristic (nodejs/node#48078) to auto-size
+#    old-gen at ~50% of constrained memory. P3's [INSTRUMENT] log line then revealed the
+#    empirical reality: V8's heap_size_limit reports 280 MiB regardless of whether the
+#    cgroup is 256 or 512 MiB — auto-detect plateaus at ~280 once the cgroup is large
+#    enough. On the 256 MiB production cap, V8 will happily grow toward 280 and the
+#    kernel OOM-kills at 256 first.
+#
+#    Fix: explicit 112 MiB old-gen. Empirically measured (2026-05-30, commit f002bb31)
+#    on agentworkspace/sandbox:diet-p6: heap_size_limit drops 280 → 136 MiB. The V8
+#    overhead on top of --max-old-space-size is ~24 MiB (new-gen 16 + read-only ~3 +
+#    code-space + trusted ~5), NOT the ~134 MiB the original arithmetic guessed. 136
+#    MiB ceiling inside a 256 MiB cgroup leaves 120 MiB headroom for native allocations
+#    + page cache before kernel OOM — much more than the original 18 MiB estimate, but
+#    it's the right side of safe. NOT 96 (would force constant GC under turn load); NOT
+#    default (proven to overshoot the production 256 MiB cap).
+#
+# 2. --max-semi-space-size=8  (P3, kept)
+#
+#    The default young-gen is 16 MiB. Dropping to 2 saves ~14 MiB RSS but is BELOW the
+#    regime V8 was empirically validated for — nodejs/node#62723 documents scavenge-GC
+#    thrash + slow memory creep at 1-2 MiB on v22+. 8 MiB is the safe floor per
+#    Platformatic's V8 tuning guide; saves ~8 MiB RSS at idle vs default. The worker is
+#    I/O-bound, not GC-bound, so throughput cost is near-zero.
+#
+# Override via AGENT_WORKER_NODE_OPTIONS if a host tier dials the cap higher (e.g. for a
+# long-context turn that needs a bigger heap and runs in a relaxed cgroup).
+export NODE_OPTIONS="${AGENT_WORKER_NODE_OPTIONS:---max-old-space-size=112 --max-semi-space-size=8}"
+exec s6-setuidgid agent node --require /app/agent-worker/instrument.cjs /app/agent-worker/agent-worker.cjs

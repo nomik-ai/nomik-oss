@@ -1,0 +1,38 @@
+# agents-api — committed, non-secret config (the base layer, always loaded).
+#
+# Secrets NEVER live here — they stay in `.env` (git-ignored) and are referenced
+# by name via ${VAR} or ${VAR:-default}. The placeholder name is the committed
+# inventory; the value never enters git.
+#
+# Layering (deep-merged, later wins):
+#   default.yaml  ← development.yaml | staging.yaml | production.yaml  (by APP_ENV)
+#                 ← local.yaml  (git-ignored, per-developer overrides)
+#
+# See docs/specs/CONFIG-SYSTEM.md.
+
+# Fields operators conventionally set via env use ${VAR:-default}: the committed
+# value is the default, env (.env) overrides it per deploy/developer.
+
+port: ${PORT:-3102}
+host: ${HOST:-localhost}
+
+database:
+  host: ${POSTGRES_HOST:-localhost}
+  port: ${POSTGRES_PORT:-15432}
+  database: ${POSTGRES_DB:-agentworkspace_auth}
+  username: ${POSTGRES_USER:-agentworkspace_app}
+  password: ${POSTGRES_PASSWORD:-postgres} # secret in prod; dev default is harmless
+  searchPath: ${DB_SEARCH_PATH:-agent}
+  ssl: ${POSTGRES_SSL:-false}
+  # url: ${DATABASE_URL}   # optional full-URL override (embeds the password)
+
+cors:
+  origins: ${ALLOWED_ORIGINS:-http://localhost:3105}
+
+peers:
+  workspacesApiUrl: ${WORKSPACES_API_URL:-http://localhost:3103}
+  # 127.0.0.1 (not localhost): dev.sh runs services with --no-network-family-autoselection
+  # (external IPv6-egress fix) which disables Happy-Eyeballs fallback. runtime-api binds
+  # IPv4-only, so a dual-stack `localhost` peer resolves to ::1 → refused with no IPv4
+  # fallback → agent start fails. INC-2026-06-11-s2s-loopback-ipv6-breaks-runtime-api-start.
+  runtimeApiUrl: ${RUNTIME_API_URL:-http://127.0.0.1:3104}

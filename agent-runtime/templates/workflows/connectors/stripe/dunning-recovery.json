@@ -1,0 +1,71 @@
+{
+  "id": "wf_stripe_dunning_recovery",
+  "name": "Stripe Dunning Recovery",
+  "description": "When a Stripe invoice payment fails, wait 24h for customer reply on the support thread. If silent, page on-call in Slack. If the reply asks for refund, route to Finance for approval, execute the Stripe refund, and escalate only when the refund was denied or never happened.",
+  "durability": "standard",
+  "visibility": "private",
+  "trigger": {
+    "kind": "webhook",
+    "source": "stripe.invoice.payment_failed",
+    "filter": { "payloadGte": { "key": "amount_cents", "threshold": 10000 } }
+  },
+  "inputs": {
+    "invoice_id":     { "type": "string", "required": true },
+    "payment_intent": { "type": "string", "required": true, "description": "PaymentIntent id from the failed invoice — what the refund is issued against." },
+    "customer_email": { "type": "string", "required": true },
+    "amount_cents":   { "type": "int",    "required": true }
+  },
+  "steps": [
+    { "id": "post_to_finance",
+      "kind": "connector_action",
+      "connector": "slack",
+      "action": "api",
+      "inputs": {
+        "method": "chat.postMessage",
+        "params": {
+          "channel": "#finance-dunning",
+          "text": "Invoice ${inputs.invoice_id} failed for ${inputs.customer_email} ($${inputs.amount_cents / 100}). Awaiting customer reply (24h)."
+        }
+      } },
+    { "id": "wait_reply",
+      "kind": "wait",
+      "until": { "kind": "event", "subject": "t.${ws}.support.thread.${inputs.customer_email}.replied" },
+      "timeout": "24h",
+      "on_timeout": "continue" },
+    { "id": "route",
+      "kind": "branch",
+      "cases": [
+        { "when": "steps.wait_reply.outcome = \"timeout\"", "goto": "escalate" },
+        { "when": "steps.wait_reply.outcome = \"event_received\"", "goto": "approve_refund" }
+      ],
+      "default": { "goto": "escalate" } },
+    { "id": "approve_refund",
+      "kind": "approval",
+      "action": "Refund ${inputs.amount_cents / 100} USD to ${inputs.customer_email}",
+      "approver": { "role": "lead", "squad": "finance" },
+      "timeout": "4h",
+      "on_timeout": "fail" },
+    { "id": "do_refund",
+      "kind": "connector_action",
+      "when": "steps.approve_refund.decision = \"approved\"",
+      "connector": "stripe",
+      "action": "api",
+      "inputs": {
+        "method": "refunds.create",
+        "params": { "payment_intent": "${inputs.payment_intent}", "amount": "${inputs.amount_cents}" }
+      },
+      "retry": { "attempts": 3, "backoff": "exponential" } },
+    { "id": "escalate",
+      "kind": "connector_action",
+      "when": "steps.approve_refund.decision != \"approved\"",
+      "connector": "slack",
+      "action": "api",
+      "inputs": {
+        "method": "chat.postMessage",
+        "params": {
+          "channel": "#oncall-finance",
+          "text": "Dunning escalation — ${inputs.customer_email} invoice ${inputs.invoice_id}; customer silent OR refund denied."
+        }
+      } }
+  ]
+}

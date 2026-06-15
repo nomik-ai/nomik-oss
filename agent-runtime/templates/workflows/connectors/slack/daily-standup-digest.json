@@ -1,0 +1,30 @@
+{
+  "id": "wf_slack_daily_standup",
+  "name": "Daily Standup Digest",
+  "description": "Every weekday at 9am, post a digest of in-progress board work to a target Slack channel. No agent reasoning — just a summary of the board.",
+  "durability": "standard",
+  "visibility": "private",
+  "trigger": {
+    "kind": "schedule",
+    "cron": "0 9 * * 1-5",
+    "timezone": "America/New_York"
+  },
+  "inputs": {
+    "channel": { "type": "string", "required": true, "description": "Slack channel id to post the digest to." }
+  },
+  "steps": [
+    { "id": "summarize",
+      "kind": "agent_task",
+      "agent": { "role": "orchestrator" },
+      "prompt": "Compose a 5-bullet daily standup: each bullet = one in-progress board task with owner + state + age. Be terse — Slack-friendly. Reply with the markdown body only, no preamble.",
+      "max_reprompts": 1 },
+    { "id": "post",
+      "kind": "connector_action",
+      "connector": "slack",
+      "action": "api",
+      "inputs": {
+        "method": "chat.postMessage",
+        "params": { "channel": "${inputs.channel}", "text": "*Daily standup*\n${steps.summarize.output}" }
+      } }
+  ]
+}

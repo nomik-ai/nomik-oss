@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "@typescript-eslint/no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "winston",
+            "message": "Use createLogger from @nomik/platform. Direct winston imports are banned in runtime-api per docs/specs/OBSERVABILITY-AND-LOG-HYGIENE.md L1 + D-OBS-36. Type-only imports of Logger are allowed via `import type` so existing consumers that accept Logger via constructor don't need to retype the world.",
+            "allowTypeImports": true
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/infrastructure/messaging/**/*.ts"],
+      "rules": {
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "CallExpression[callee.property.name='catch'][callee.object.type='CallExpression'][callee.object.callee.property.name='add'][callee.object.callee.object.property.name='streams'] > ArrowFunctionExpression[body.type='BlockStatement'][body.body.length=0]",
+            "message": "Empty .catch(() => {}) on streams.add() was the root cause of INCIDENT-2026-05-29 (sandbox restart-loop, missing AGENT_* streams). Use idempotentStreamAdd() / classified-catch swallowing ONLY err_code 10058. NO ERROR SUPPRESSION per CLAUDE.md §15. See docs/incidents/INCIDENT-2026-05-29-SANDBOX-RESTART-LOOP-MISSING-NATS-STREAMS.md."
+          }
+        ]
+      }
+    }
+  ]
+}
+

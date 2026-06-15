@@ -1,0 +1,4 @@
+packages:
+  - 'agent-worker'
+  - 'mcp-agent-server'
+  - 'mcp-server-filesystem'

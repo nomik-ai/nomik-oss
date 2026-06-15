@@ -1,0 +1,38 @@
+packages:
+  - 'packages/*'
+  - 'services/accounts-api'
+  - 'services/agents-api'
+  - 'services/workspaces-api'
+  - 'services/runtime-api'
+  - 'services/backoffice-api'
+  - 'apps/workspace-web'
+  - 'apps/backoffice-web'
+  - 'nomik-extension'
+allowBuilds:
+  '@homebridge/node-pty-prebuilt-multiarch': false
+  cpu-features: false
+  esbuild: false
+  node-pty: false
+  protobufjs: false
+  ssh2: false
+
+# Pinned shared versions (WS2). Services migrate their deps to `catalog:`
+# incrementally so every backend resolves one TypeScript / pg / jwt / etc.
+catalog:
+  typescript: ^5.4.5
+  express: ^4.19.2
+  pg: ^8.11.5
+  jsonwebtoken: ^9.0.2
+  uuid: ^9.0.1
+  winston: ^3.13.0
+  zod: ^3.24.1
+  ioredis: ^5.4.1
+  yaml: ^2.6.1
+  '@types/express': ^4.17.21
+  '@types/jsonwebtoken': ^9.0.6
+  '@types/node': ^20.12.7
+  '@types/pg': ^8.11.5
+  '@types/uuid': ^9.0.8
+
+# pnpm workspace configuration for AgentWorkspace microservices
+# ALL services included - 100% pnpm compliance mandatory

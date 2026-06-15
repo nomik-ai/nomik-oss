@@ -1,0 +1,22 @@
+{
+  "$comment": "Shared TS config for every agent-runtime package. Output goes to dist/ via tsup (the build pipeline); tsc is type-check only (noEmit). strict: false for the PR4b migration — every .mjs/.js file was renamed to .ts to join the workspace + build pipeline, but the strict-type pass is WS-RUNTIME Phase 0.5's deliverable. Tightening happens incrementally per package.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "lib": ["ES2023"],
+    "strict": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "sourceMap": true,
+    "removeComments": false,
+    "noFallthroughCasesInSwitch": true,
+    "moduleResolution": "node",
+    "allowSyntheticDefaultImports": true,
+    "allowJs": true,
+    "noEmit": true,
+    "types": ["node"]
+  }
+}

@@ -1,0 +1,111 @@
+order_id	customer	plan	mrr_usd	status	created
+ord_f51ae5fa	Acme Robotics	Starter	311	active	2026-01-01
+ord_4b5c879c	BrightFin Capital	Team	379	active	2026-02-02
+ord_9e01a639	Verdant Farms Co	Business	108	past_due	2026-03-03
+ord_fa3c9409	Nimbus Data	Starter	322	canceled	2026-04-04
+ord_4eaaca46	Castello Moda Srl	Team	106	active	2026-05-05
+ord_960a3b76	Kleinwerk GmbH	Business	212	active	2026-06-06
+ord_fbe14fe3	Acme Robotics	Starter	642	past_due	2026-01-07
+ord_471ee722	BrightFin Capital	Team	427	canceled	2026-02-08
+ord_98a53297	Verdant Farms Co	Business	69	active	2026-03-09
+ord_e297e2be	Nimbus Data	Starter	486	active	2026-04-10
+ord_48d27841	Castello Moda Srl	Team	528	past_due	2026-05-11
+ord_90aeb0bf	Kleinwerk GmbH	Business	253	canceled	2026-06-12
+ord_e51ede1f	Acme Robotics	Starter	565	active	2026-01-13
+ord_498dca63	BrightFin Capital	Team	331	active	2026-02-14
+ord_95746aa9	Verdant Farms Co	Business	77	past_due	2026-03-15
+ord_ea249510	Nimbus Data	Starter	574	canceled	2026-04-16
+ord_32fa9eda	Castello Moda Srl	Team	432	active	2026-05-17
+ord_98353d7b	Kleinwerk GmbH	Business	317	active	2026-06-18
+ord_e2924ac0	Acme Robotics	Starter	225	past_due	2026-01-19
+ord_37d1af36	BrightFin Capital	Team	380	canceled	2026-02-20
+ord_933bf5fd	Verdant Farms Co	Business	400	active	2026-03-21
+ord_e456ecf8	Nimbus Data	Starter	573	active	2026-04-22
+ord_3a987462	Castello Moda Srl	Team	524	past_due	2026-05-23
+ord_84ff9fe8	Kleinwerk GmbH	Business	419	canceled	2026-06-24
+ord_e96f1b35	Acme Robotics	Starter	86	active	2026-01-25
+ord_36e570d4	BrightFin Capital	Team	241	active	2026-02-26
+ord_85a39025	Verdant Farms Co	Business	346	past_due	2026-03-27
+ord_ed8f0a87	Nimbus Data	Starter	236	canceled	2026-04-01
+ord_365bdb36	Castello Moda Srl	Team	533	active	2026-05-02
+ord_8e27bee3	Kleinwerk GmbH	Business	300	active	2026-06-03
+ord_d1c4df84	Acme Robotics	Starter	350	past_due	2026-01-04
+ord_370f7517	BrightFin Capital	Team	82	canceled	2026-02-05
+ord_8fdb4691	Verdant Farms Co	Business	410	active	2026-03-06
+ord_d7726065	Nimbus Data	Starter	528	active	2026-04-07
+ord_3073f38f	Castello Moda Srl	Team	197	past_due	2026-05-08
+ord_842d563d	Kleinwerk GmbH	Business	91	canceled	2026-06-09
+ord_d96bb141	Acme Robotics	Starter	556	active	2026-01-10
+ord_213794af	BrightFin Capital	Team	168	active	2026-02-11
+ord_87722b49	Verdant Farms Co	Business	85	past_due	2026-03-12
+ord_d1df479f	Nimbus Data	Starter	598	canceled	2026-04-13
+ord_2689abba	Castello Moda Srl	Team	476	active	2026-05-14
+ord_8abe1a38	Kleinwerk GmbH	Business	542	active	2026-06-15
+ord_d383d9ce	Acme Robotics	Starter	569	past_due	2026-01-16
+ord_2b56a48d	BrightFin Capital	Team	490	canceled	2026-02-17
+ord_732b8cbe	Verdant Farms Co	Business	574	active	2026-03-18
+ord_d8a32682	Nimbus Data	Starter	289	active	2026-04-19
+ord_2aabaf20	Castello Moda Srl	Team	144	past_due	2026-05-20
+ord_74ef1ede	Kleinwerk GmbH	Business	174	canceled	2026-06-21
+ord_dcbc6b8d	Acme Robotics	Starter	636	active	2026-01-22
+ord_2588c1ce	BrightFin Capital	Team	374	active	2026-02-23
+ord_7d54abb8	Verdant Farms Co	Business	363	past_due	2026-03-24
+ord_c1c427ac	Nimbus Data	Starter	337	canceled	2026-04-25
+ord_264c63ed	Castello Moda Srl	Team	237	active	2026-05-26
+ord_7e183c65	Kleinwerk GmbH	Business	232	active	2026-06-27
+ord_ce940227	Acme Robotics	Starter	248	past_due	2026-01-01
+ord_2fb06396	BrightFin Capital	Team	395	canceled	2026-02-02
+ord_75fb8dea	Verdant Farms Co	Business	297	active	2026-03-03
+ord_c898230c	Nimbus Data	Starter	112	active	2026-04-04
+ord_1396f74f	Castello Moda Srl	Team	298	past_due	2026-05-05
+ord_78305bf4	Kleinwerk GmbH	Business	108	canceled	2026-06-06
+ord_c00c3575	Acme Robotics	Starter	356	active	2026-01-07
+ord_154a9060	BrightFin Capital	Team	264	active	2026-02-08
+ord_71b45873	Verdant Farms Co	Business	522	past_due	2026-03-09
+ord_c2c0c694	Nimbus Data	Starter	150	canceled	2026-04-10
+ord_1c2de3f1	Castello Moda Srl	Team	85	active	2026-05-11
+ord_62687a8f	Kleinwerk GmbH	Business	350	active	2026-06-12
+ord_ca3c55e3	Acme Robotics	Starter	512	past_due	2026-01-13
+ord_1d2031e1	BrightFin Capital	Team	608	canceled	2026-02-14
+ord_632c1bab	Verdant Farms Co	Business	514	active	2026-03-15
+ord_cf4110c8	Nimbus Data	Starter	221	active	2026-04-16
+ord_14c5ce94	Castello Moda Srl	Team	89	past_due	2026-05-17
+ord_6c919888	Kleinwerk GmbH	Business	112	canceled	2026-06-18
+ord_b9c4d656	Acme Robotics	Starter	592	active	2026-01-19
+ord_1c394c0c	BrightFin Capital	Team	330	active	2026-02-20
+ord_61e3af2e	Verdant Farms Co	Business	436	past_due	2026-03-21
+ord_b581212e	Nimbus Data	Starter	261	canceled	2026-04-22
+ord_1eeded2c	Castello Moda Srl	Team	452	active	2026-05-23
+ord_642884ce	Kleinwerk GmbH	Business	228	active	2026-06-24
+ord_be080aec	Acme Robotics	Starter	343	past_due	2026-01-25
+ord_020ddc6d	BrightFin Capital	Team	345	canceled	2026-02-26
+ord_6c0f7786	Verdant Farms Co	Business	111	active	2026-03-27
+ord_bfbc1b29	Nimbus Data	Starter	326	active	2026-04-01
+ord_07150cb3	Castello Moda Srl	Team	377	past_due	2026-05-02
+ord_60e1d53b	Kleinwerk GmbH	Business	540	canceled	2026-06-03
+ord_b82dcd1e	Acme Robotics	Starter	457	active	2026-01-04
+ord_0c215d8f	BrightFin Capital	Team	246	active	2026-02-05
+ord_51a5d4dd	Verdant Farms Co	Business	320	past_due	2026-03-06
+ord_b9e16e4e	Nimbus Data	Starter	55	canceled	2026-04-07
+ord_01627835	Castello Moda Srl	Team	368	active	2026-05-08
+ord_5919f4c3	Kleinwerk GmbH	Business	464	active	2026-06-09
+ord_bef15e8f	Acme Robotics	Starter	569	past_due	2026-01-10
+ord_03f1bced	BrightFin Capital	Team	334	canceled	2026-02-11
+ord_5bc5c9e0	Verdant Farms Co	Business	124	active	2026-03-12
+ord_b15f36b2	Nimbus Data	Starter	261	active	2026-04-13
+ord_0b6d3ab0	Castello Moda Srl	Team	347	past_due	2026-05-14
+ord_50a41dea	Kleinwerk GmbH	Business	72	canceled	2026-06-15
+ord_a4cd1ef4	Acme Robotics	Starter	427	active	2026-01-16
+ord_0d2ad0da	BrightFin Capital	Team	180	active	2026-02-17
+ord_55f6b4ea	Verdant Farms Co	Business	122	past_due	2026-03-18
+ord_ad35ced3	Nimbus Data	Starter	252	canceled	2026-04-19
+ord_01320947	Castello Moda Srl	Team	318	active	2026-05-20
+ord_5149a231	Kleinwerk GmbH	Business	513	active	2026-06-21
+ord_aef9922a	Acme Robotics	Starter	181	past_due	2026-01-22
+ord_f652f999	BrightFin Capital	Team	274	canceled	2026-02-23
+ord_5f2ec201	Verdant Farms Co	Business	393	active	2026-03-24
+ord_a76ac120	Nimbus Data	Starter	113	active	2026-04-25
+ord_fb65b7ab	Castello Moda Srl	Team	56	past_due	2026-05-26
+ord_50d26421	Kleinwerk GmbH	Business	65	canceled	2026-06-27
+ord_a81e5c14	Acme Robotics	Starter	511	active	2026-01-01
+ord_f07a1e58	BrightFin Capital	Team	555	active	2026-02-02

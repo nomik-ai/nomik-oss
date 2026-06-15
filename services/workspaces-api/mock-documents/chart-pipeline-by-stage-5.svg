@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="320">
+  <text x="20" y="30" font-size="22" font-weight="bold">Pipeline by Stage</text>
+  <text x="20" y="50" font-size="12" fill="#666">Northwind Trading Co. · 2026</text>
+  <rect x="40" y="216" width="80" height="44" fill="#3355cc"/>
+  <text x="40" y="285" font-size="13">Prospect 1.2M</text>
+  <rect x="150" y="194" width="80" height="66" fill="#3355cc"/>
+  <text x="150" y="285" font-size="13">Qualified 800K</text>
+  <rect x="260" y="172" width="80" height="88" fill="#3355cc"/>
+  <text x="260" y="285" font-size="13">Proposal 540K</text>
+  <rect x="370" y="150" width="80" height="110" fill="#3355cc"/>
+  <text x="370" y="285" font-size="13">Closed 320K</text>
+</svg>

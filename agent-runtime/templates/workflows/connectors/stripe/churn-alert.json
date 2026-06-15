@@ -1,0 +1,51 @@
+{
+  "id": "wf_stripe_churn_alert",
+  "name": "Stripe Churn Alert",
+  "description": "On Stripe subscription deletion, look up customer in HubSpot, classify churn risk with an agent, then ping the CSM in Slack with structured context.",
+  "durability": "standard",
+  "visibility": "private",
+  "trigger": { "kind": "webhook", "source": "stripe.customer.subscription.deleted" },
+  "inputs": {
+    "customer_id":    { "type": "string", "required": true },
+    "customer_email": { "type": "string", "required": true },
+    "mrr_cents":      { "type": "int",    "required": false }
+  },
+  "steps": [
+    { "id": "lookup_crm",
+      "kind": "connector_action",
+      "connector": "hubspot",
+      "action": "api",
+      "inputs": {
+        "method": "crm.contacts.searchApi.doSearch",
+        "params": {
+          "filterGroups": [
+            { "filters": [ { "propertyName": "email", "operator": "EQ", "value": "${inputs.customer_email}" } ] }
+          ]
+        }
+      },
+      "on_error": "continue" },
+    { "id": "classify",
+      "kind": "agent_task",
+      "agent": { "skill": "churn_classification" },
+      "prompt": "Customer ${inputs.customer_email} cancelled. CRM record: ${steps.lookup_crm.output}. Classify churn category into one of {price, product_fit, support, competitor, unknown} and produce a 2-sentence recovery suggestion.",
+      "output_schema": {
+        "type": "object",
+        "required": ["category", "suggestion"],
+        "properties": {
+          "category":   { "enum": ["price", "product_fit", "support", "competitor", "unknown"] },
+          "suggestion": { "type": "string" }
+        }
+      } },
+    { "id": "notify_csm",
+      "kind": "connector_action",
+      "connector": "slack",
+      "action": "api",
+      "inputs": {
+        "method": "chat.postMessage",
+        "params": {
+          "channel": "#cs-churn",
+          "text": "🚨 Churn: ${inputs.customer_email} (mrr: $${inputs.mrr_cents / 100}). Category: ${steps.classify.output.category}. Suggestion: ${steps.classify.output.suggestion}"
+        }
+      } }
+  ]
+}

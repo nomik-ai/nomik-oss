@@ -1,0 +1,33 @@
+# accounts-api — staging overrides (APP_ENV=staging).
+# "staging IS production" — same shape as production.yaml; only the hostnames
+# differ. Non-secret values are committed; secrets resolve from .env via ${VAR}.
+
+host: 0.0.0.0
+
+database:
+  host: ${POSTGRES_HOST} # supplied per deploy — Coolify supplies POSTGRES_HOST, not DB_HOST
+  port: 5432
+  database: agentworkspace_auth
+  username: agentworkspace_app # D50 demoted runtime role — NOT ${POSTGRES_USER} (that is the `nomik` migration superuser)
+  password: ${POSTGRES_PASSWORD} # secret
+
+
+cors:
+  origins: ${ALLOWED_ORIGINS} # e.g. https://app.staging.nomik.ai (comma-separate for multiple)
+
+appUrl: ${APP_URL}
+
+# workspaces-api base URL — target of the GDPR personal-data erase s2s call (see production.yaml).
+workspacesApiUrl: ${WORKSPACES_API_URL}
+
+cookies:
+  secure: true
+  sameSite: lax
+  domain: ${COOKIE_DOMAIN}
+
+sso:
+  callbackBaseUrl: ${SSO_CALLBACK_BASE_URL}
+  allowedReturnOrigins:
+    - ${APP_URL}
+  defaultReturnUrl: ${APP_URL}
+  errorPageUrl: ${SSO_ERROR_PAGE_URL}

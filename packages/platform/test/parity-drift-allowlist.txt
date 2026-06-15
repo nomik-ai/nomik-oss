@@ -1,0 +1,68 @@
+# Parity-drift allowlist — WS7 §2.2 (parity-drift-test.mjs).
+#
+# Format: `<primitive-id>  <reason>`. Lines starting with `#` are comments.
+# Empty reasons fail the test.
+#
+# Purpose: a primitive in the capability registry that intentionally has no
+# webapp consumer YET (because the UI is still being built, or the primitive
+# is only meant for the Nomik/agent surfaces — but defaults to all surfaces
+# because the registry entry omits `surface`).
+#
+# When you wire the UI consumer, REMOVE the line.
+# When you remove the primitive, REMOVE the line.
+
+# Squad CRUD — workspace_squads table + agents-api endpoints shipped (WS7 C1 +
+# C7), but the squad-management UI page isn't built yet. Drops when the
+# console-web squads admin page lands.
+squad.create         WS7 backend shipped; admin UI page pending
+squad.update         WS7 backend shipped; admin UI page pending
+squad.delete         WS7 backend shipped; admin UI page pending
+
+# Agent lifecycle — agents-api endpoints shipped (C4 81bf27f); the per-agent
+# UI is partial (agentCatalog reads, but no admin "configure agent" page yet).
+agent.configure      WS7 backend shipped; agent configure UI page pending
+agent.retire         WS7 backend shipped; agent retire UI confirmation pending
+agent.wake           WS7 backend shipped; agent wake UI surface pending
+
+# Member-context — D44 nudge endpoint exists (refuses unless opted in); the
+# OPERATOR nudge-trigger UI isn't built (members opt in via the autonomy dial,
+# the Nomik writes nudges S2S from the runtime, not via webapp button).
+member_context.update_model       Nomik-only; no human surface (registry: actors=['oracle'])
+member_context.assemble_starter   Nomik-only; no human surface (registry: actors=['oracle'])
+member_context.nudge              Nomik-only; no human surface (registry: actors=['oracle'])
+member_context.get_other          Owner-only; surfaced via the Lead-view assembly route, not direct UI
+member_context.get_own            Read-own context renders from /me/context-prefs (D45 endpoint); no direct id reference yet
+
+# Knowledge — WS6 shipped the backend; the knowledge surfaces in the UI are
+# being built behind the dedicated "Knowledge" page. Drops when that page
+# lands a `useCapability('knowledge.*')` reference.
+knowledge.search     WS6 backend shipped; Knowledge page in progress
+knowledge.write      WS6 backend shipped; Knowledge page in progress
+knowledge.promote    WS6 backend shipped; Promotion modal in progress
+
+# Workspace + billing + team — these primitives ARE referenced in the UI
+# but via different surface (e.g. workspace.delete via the danger-zone button
+# without explicit useCapability hook; billing.manage via the BillingPage
+# title text). When/if a useCapability hook lands, remove these entries.
+# (Today the UI checks roles directly via member?.role === 'owner', etc.)
+workspace.update     references via role gate, not explicit useCapability()
+workspace.delete     references via role gate, not explicit useCapability()
+billing.manage       references via role gate, not explicit useCapability()
+approval.resolve     ApprovalsPanel renders via role gate, no explicit id reference
+credential.grant     SecretsPage uses role gate, no explicit id reference
+credential.revoke    SecretsPage uses role gate, no explicit id reference
+member.invite        MembersPage uses role gate, no explicit id reference
+member.change_role   MembersPage uses role gate, no explicit id reference
+member.remove        MembersPage uses role gate, no explicit id reference
+member_context.update_prefs   ContextPrefsPage edits via PUT /me/context-prefs, no explicit id reference
+team.delete          TeamsPage uses role gate, no explicit id reference
+agent.create         Agent create flow uses role gate, no explicit id reference
+agent.start          Agent start button uses role gate, no explicit id reference
+agent.stop           Agent stop button uses role gate, no explicit id reference
+
+# Workflows — WS-WORKFLOWS backend shipped (5 templates auto-install, full
+# orchestration loop). Workflows UI is Phase 3 in docs/specs/
+# WS-WORKFLOWS-NEXT-SESSION-HANDOFF.md — drops when the editor page lands.
+workflows.read       WS-WORKFLOWS backend shipped; workflows UI Phase 3 pending
+workflows.write      WS-WORKFLOWS backend shipped; workflows UI Phase 3 pending
+workflows.run        WS-WORKFLOWS backend shipped; workflows UI Phase 3 pending

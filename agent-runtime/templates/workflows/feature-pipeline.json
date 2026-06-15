@@ -1,0 +1,41 @@
+{
+  "id": "wf_feature_pipeline",
+  "name": "Feature Pipeline",
+  "description": "Staged feature delivery — spec → build → review. Each stage lands as an unclaimed board task; the right specialist claims and completes before the next stage opens.",
+  "durability": "standard",
+  "visibility": "private",
+  "trigger": { "kind": "manual" },
+  "inputs": {
+    "title":      { "type": "string", "required": true,  "description": "Short feature name — used as the suffix on each stage's task title." },
+    "details":    { "type": "string", "required": false, "description": "Long-form context handed to the spec-author." },
+    "channel_id": { "type": "string", "required": false, "description": "Channel to attach the tasks to. Defaults to global." }
+  },
+  "steps": [
+    { "id": "spec_task",
+      "kind": "board_task",
+      "title": "[spec] ${inputs.title}",
+      "details": "${inputs.details}\n\nDeliverable: spec doc + acceptance criteria. Hand off to build when ready.",
+      "channel_id": "${inputs.channel_id}",
+      "priority": "medium",
+      "wait_for_done": true },
+    { "id": "build_task",
+      "kind": "board_task",
+      "title": "[build] ${inputs.title}",
+      "details": "Build per spec from ${steps.spec_task.output.artifacts}. Hand off to review when ready.",
+      "channel_id": "${inputs.channel_id}",
+      "priority": "medium",
+      "wait_for_done": true },
+    { "id": "review_task",
+      "kind": "board_task",
+      "title": "[review] ${inputs.title}",
+      "details": "Review build from ${steps.build_task.output.artifacts}. Mark done when shipped.",
+      "channel_id": "${inputs.channel_id}",
+      "priority": "medium",
+      "wait_for_done": true }
+  ],
+  "outputs": {
+    "spec_artifacts":   "steps.spec_task.output.artifacts",
+    "build_artifacts":  "steps.build_task.output.artifacts",
+    "review_artifacts": "steps.review_task.output.artifacts"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@nomik/skills",
+  "version": "1.0.0",
+  "description": "Canonical Nomik skill repo — the baseline SKILL.md catalog every workspace is seeded with. Authored as markdown (frontmatter + a `RULES (follow exactly):` block the runtime inline-pushes), proven by the agents-training K-sample loop, consumed by workspaces-api (SkillSeeder on workspace-create) and the training harness. Source-mode, no build step (mirrors @nomik/ui).",
+  "private": true,
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "catalog"
+  ],
+  "scripts": {
+    "test": "node index.mjs --selftest",
+    "audit:separation": "node scripts/separation-audit.mjs",
+    "audit:probe-margin": "node scripts/probe-margin.mjs",
+    "audit:selection": "node scripts/probe-margin.mjs; node scripts/separation-audit.mjs"
+  }
+}

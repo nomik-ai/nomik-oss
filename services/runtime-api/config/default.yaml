@@ -1,0 +1,48 @@
+# runtime-api — committed, non-secret INFRA TOPOLOGY (base layer, always loaded).
+# Secrets stay in .env via ${VAR}. Per-sandbox container tuning (AGENT_*/BROWSER_*/
+# SANDBOX_*) and the Oracle engine block (NOMIK_ORACLE_*) intentionally stay in env.
+# Layered default.yaml ← <APP_ENV>.yaml ← local.yaml. See docs/specs/CONFIG-SYSTEM.md.
+
+# Fields operators conventionally set via env use ${VAR:-default}: the committed
+# value is the default, env (.env) overrides it per deploy/developer.
+
+port: ${PORT:-3104}
+
+cors:
+  origins: ${ALLOWED_ORIGINS:-http://localhost:3104,http://localhost:3105}
+
+database:
+  host: ${DB_HOST:-localhost}
+  port: ${DB_PORT:-15432}
+  database: ${DB_NAME:-sandbox_service}
+  user: ${DB_USER:-postgres}
+  password: ${DB_PASSWORD:-postgres}
+  searchPath: ${DB_SEARCH_PATH:-}
+  # url: ${DATABASE_URL}   # optional full-URL override (embeds the password)
+
+# HOST-side service→service URLs. The APIs run ON THE HOST in dev (pnpm dev,
+# not compose) → localhost. (workspacesApiUrl is deliberately NOT
+# ${WORKSPACES_API_URL} here: that env var historically carried the
+# sandbox-reachable value, which is wrong for host-to-host calls.)
+peers:
+  agentsApiUrl: ${AGENTS_API_URL:-http://localhost:3102}
+  workspacesApiUrl: http://localhost:3103
+
+# URLs FORWARDED INTO sandbox containers (persona fetch, recreate POST). A
+# container's localhost is itself, so dev uses Docker's reach-the-host name —
+# resolvable on Linux too via the ExtraHosts host-gateway mapping
+# DockerContainerService sets on every sandbox it creates.
+sandbox:
+  workspacesApiUrl: ${SANDBOX_WORKSPACES_API_URL:-http://host.docker.internal:3103}
+  runtimeApiUrl: ${SANDBOX_RUNTIME_API_URL:-http://host.docker.internal:3104}
+
+nats:
+  url: ${NATS_URL:-nats://127.0.0.1:4222}            # host process -> broker (127.0.0.1, NOT localhost — see note below)
+  # 127.0.0.1, NOT localhost: every *-api runs under Node's --no-network-family-autoselection
+  # (set to fix undici/IPv6 provider egress on dev hosts with a dead IPv6 route). With that flag,
+  # `localhost` resolves to ::1 FIRST and net.connect uses only that address — where the
+  # docker-published broker isn't listening → CONNECTION_REFUSED on every per-workspace NATS open
+  # (silent agent-provisioning hang before the fail-fast fix; un-pushed account JWTs). The IPv4
+  # literal sidesteps the dead-IPv6 path. Deployed envs set NATS_URL explicitly (prod/staging yaml).
+  sandboxUrl: ${NATS_SANDBOX_URL:-nats://nats:4222}  # in-container agent -> broker (tenant-network service alias `nats`; same in dev + deployed)
+  # monitoringUrl: ${NATS_MONITORING_URL}            # derived from url (host:8222) when unset

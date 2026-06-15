@@ -1,0 +1,42 @@
+{
+  "name": "@nomik/agent-engine",
+  "version": "0.1.0",
+  "description": "The shared Nomik agent engine — provider engines (Claude/OpenAI-compat/Gemini/Codex) + the battle-tested resilience suite + tool/hook/MCP machinery, decoupled from any host via the EngineDeps contract. Two consumers: agent-runtime/agent-worker (cloud sandbox fleet) and nomik-local (on-machine agent). See docs/specs/AGENT-ENGINE-PACKAGE.md.",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "prepare": "tsup",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*-test.ts"
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.98.0",
+    "@google/genai": "^2.6.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@nomik/text": "workspace:*",
+    "openai": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "tsup": "^8.3.0",
+    "tsx": "^4.22.3",
+    "typescript": "^5.4.5"
+  }
+}

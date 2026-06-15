@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Shah;Priya;;;
+FN:Priya Shah
+ORG:Verdant Farms Co
+TITLE:VP Engineering
+EMAIL;TYPE=work:accounts@verdantfarms.org
+TEL;TYPE=work,voice:+1-415-555-0148
+ADR;TYPE=work:;;14 Orchard Rd, Sebastopol, CA 95472
+END:VCARD

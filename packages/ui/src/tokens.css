@@ -1,0 +1,814 @@
+/*
+  Nomik Design System — T5 "Full Tape Brand" · ELECTRIC · DARK + LIGHT
+  Primary logo type: I1 (magenta washi-tape diagonal).
+  Adopted 2026-05-30 (T5 dark) · WCAG-audited light added same day.
+
+  ─────────────────────────────────────────────────────────────────────────
+  THE ELECTRIC RULE — read before editing light mode.
+  ─────────────────────────────────────────────────────────────────────────
+  Brand/status colors are used two ways and need two shades in LIGHT mode:
+    · as a FILL (button bg, chip, dot, glow)  → the bright/electric shade
+    · as TEXT on a light surface              → a darker "-ink" shade
+
+  Electric cyan #22d3ee as a fill is great (dark text on it = 10.2:1).
+  The SAME cyan as small text on cream is unreadable (1.6:1) — that's why
+  every semantic color ships BOTH `--brand` (fill) AND `--brand-ink` (text).
+
+  In DARK mode this split is unnecessary (electric reads fine on near-black),
+  so every `--*-ink` token resolves to its electric value. Components can
+  therefore reference `-ink` in BOTH modes without branching:
+    background: var(--brand)         // always electric
+    color:      var(--brand-ink)     // electric on dark, darker on cream
+
+  Button text foreground stays separate: cyan/teal fills take DARK text
+  (--primary-foreground #04161a); magenta/red/amber fills take WHITE.
+
+  Every value WCAG-audited (see WCAG_AUDIT.md). Targets: body ≥4.5, UI ≥3.0.
+  ─────────────────────────────────────────────────────────────────────────
+
+  3-tier architecture (unchanged):
+    Tier 1  · raw hex/HSL primitives (ramps, fonts, geometry). NEVER read by components.
+    Tier 2  · semantic roles (shadcn contract + Nomik surfaces). Components read THESE.
+    Tier 3  · per-app surfaces (sidebar/composer/terminal/chart) declared in each app's CSS.
+    @theme  · Tailwind v4 wiring so utilities (bg-brand, text-brand-ink, shadow-glow) resolve.
+*/
+
+/*
+  Display font — Montserrat ExtraBold (800), single static weight, swap-then-replace.
+  Absolute paths resolve from each app's /public/. local() lets a user-installed
+  Montserrat short-circuit the fetch. System fallback via --font-display so
+  headings never block render if the file is unreachable (offline first paint).
+*/
+@font-face {
+  font-family: "Montserrat";
+  src: local("Montserrat ExtraBold"),
+       local("Montserrat-ExtraBold"),
+       url("/brand/fonts/Montserrat-ExtraBold.woff2") format("woff2"),
+       url("/brand/fonts/Montserrat-ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Signal mode to the UA so native form controls (date pickers, the
+     <details> marker, default scrollbars on browsers that haven't been
+     overridden) match the painted theme. */
+  color-scheme: dark;
+
+  /* ────────────────────────────────────────────────────────────
+     Tier 1 · PRIMITIVES — raw ramps. Components MUST NOT read these directly.
+     ──────────────────────────────────────────────────────────── */
+
+  /* Warm violet near-black neutral ramp (hue ~285). gray-950 = terminal deepest. */
+  --gray-950: #0a070d;
+  --gray-900: #0f0d12;   /* dark canvas */
+  --gray-850: #171019;   /* sidebar, card */
+  --gray-800: #1c151f;   /* popover, muted */
+  --gray-750: #221829;   /* between-scale (kept for compat) */
+  --gray-700: #251b29;   /* terminal-black, accent backdrop */
+  --gray-650: #2e2433;   /* border emphasis — also exposed as --border. MermaidDiagram reads --gray-650 */
+  --gray-600: #352a3a;
+  --gray-500: #5a4d61;
+  --gray-400: #8a7e89;
+  --gray-300: #a99fa6;
+  --gray-200: #cabfc6;
+  --gray-100: #f2ebee;
+  --gray-50:  #f7f3f0;
+
+  /* Cyan ramp — workhorse */
+  --cyan-300: #67e8f9;
+  --cyan-400: #38d9ee;   /* brand-ink on dark (electric cyan stays as text) */
+  --cyan-500: #22d3ee;   /* --brand fill */
+  --cyan-600: #0e96ad;
+  --cyan-700: #0c6678;   /* --brand-ink on light (5.8:1 cream text — WCAG pass) */
+
+  /* Teal ramp — signature */
+  --teal-300: #5eead4;
+  --teal-400: #2dd4bf;   /* --signature fill (both modes) */
+  --teal-500: #14b8a6;
+  --teal-700: #0b766b;   /* --signature-ink on light (4.8:1) */
+
+  /* Magenta ramp — consequential (I1 diagonal) */
+  --magenta-400: #ec4faf;
+  --magenta-500: #d61f9c;   /* --consequential fill (both modes) */
+  --magenta-600: #c026d3;
+  --magenta-700: #ad1d7c;   /* --consequential-ink on light (5.7:1) */
+
+  /* Indigo / purple — persona + chart */
+  --indigo-300: #a5b4fc;
+  --indigo-400: #818cf8;
+  --indigo-600: #4338ca;
+  --indigo-800: #312e81;
+  --purple-400: #c084fc;
+  --purple-500: #a855f7;  /* persona-6 fill on light (one rung deeper than dark's 400) */
+  --purple-700: #7c3aed;
+
+  /* Amber — warning */
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;   /* warning fill (dark) */
+  --amber-700: #a5670a;   /* warning fill (light, white text 4.6:1) */
+  --amber-800: #94600c;   /* warning-ink on cream (4.7:1) */
+
+  /* Green — positive */
+  --green-400: #34d399;   /* positive fill (dark) */
+  --green-500: #10b981;
+  --green-600: #0c7d4e;   /* positive fill (light, white text 5.2:1) + ink (4.6:1) */
+  --green-700: #0a663f;
+
+  /* Red — negative (TRUE red, kept FAR from magenta) */
+  --red-400:   #fb7185;
+  --red-500:   #f43f5e;   /* negative fill (dark) */
+  --red-600:   #cc2929;   /* negative fill (light) — pure red, white text 5.4:1 */
+  --red-700:   #c52727;   /* negative-ink on cream (5.0:1) */
+
+  /* Blue — info */
+  --blue-400:  #38bdf8;   /* info (dark) */
+  --blue-500:  #0ea5e9;
+  --blue-700:  #0e6f8c;   /* info (light) — 5.0:1 text on cream */
+
+  /* Cream paper ramp — light-mode base. Brightest surface in light is the panel. */
+  --paper-100: #fefdfb;   /* floated panel (LIGHT brightest, opposite of dark) */
+  --paper-150: #faf7f0;
+  --paper-200: #f7f3ec;
+  --paper-300: #f3f0e9;   /* canvas */
+  --paper-400: #ece6da;   /* sidebar chrome */
+  --paper-500: #dcd4c4;   /* border */
+
+  /* Surface aliases (resolve via Tier-2 — kept here for cross-mode tools that read them). */
+  --surface-0: var(--gray-900);
+  --surface-1: var(--gray-850);
+  --surface-2: var(--gray-800);
+  --surface-3: var(--gray-700);
+
+  /* Ink (solid warm grays) */
+  --ink-1: var(--gray-100);
+  --ink-2: var(--gray-200);
+  --ink-3: var(--gray-400);
+  --ink-4: var(--gray-500);
+
+  /* WHITE-ALPHA fill ramp — DARK ONLY (light overrides with black-alpha). */
+  --fill-1: rgb(255 255 255 / 0.04);
+  --fill-2: rgb(255 255 255 / 0.06);
+  --fill-3: rgb(255 255 255 / 0.10);
+  --fill-4: rgb(255 255 255 / 0.14);
+  --separator: var(--gray-650);
+
+  /* ────────────────────────────────────────────────────────────
+     Tier 2 · SEMANTIC ROLES · DARK (shipped default)
+     ──────────────────────────────────────────────────────────── */
+
+  /* Brand · CYAN — electric. Dark text on fills (10.2:1). */
+  --brand:        var(--cyan-500);              /* fill / ring / seam / glow */
+  --brand-ink:    var(--cyan-400);              /* cyan-as-text on dark (electric ok) */
+  --brand-hover:  var(--cyan-400);
+  --brand-active: var(--cyan-700);
+  --brand-tint:   rgb(34 211 238 / 0.14);
+  --brand-text:   #04161a;                      /* dark text on cyan button */
+
+  /* Signature · TEAL */
+  --signature:        var(--teal-400);
+  --signature-ink:    var(--teal-400);          /* teal-as-text on dark (electric ok) */
+  --signature-hover:  var(--teal-300);
+  --signature-tint:   rgb(45 212 191 / 0.14);
+  --signature-text:   #04161a;
+  --signature-glow:   0 0 0 1px rgb(45 212 191 / 0.12),
+                      0 18px 44px -22px rgb(45 212 191 / 0.32);
+
+  /* Consequential · MAGENTA — irreversible ONLY. White text on fill (4.6:1). */
+  --consequential:           var(--magenta-500);
+  --consequential-ink:       var(--magenta-500);     /* electric ok on dark */
+  --consequential-hover:     var(--magenta-400);
+  --consequential-foreground: #ffffff;
+  --consequential-tint:      rgb(214 31 156 / 0.14);
+  --consequential-border:    rgb(214 31 156 / 0.30);
+  --consequential-glow:      0 0 22px rgb(214 31 156 / 0.55);
+
+  /* Status — each: fill + ink + tint + border. Dark: fill==ink (electric ok). */
+  --positive:        var(--green-400);
+  --positive-ink:    var(--green-400);
+  --positive-tint:   rgb(52 211 153 / 0.14);
+  --positive-border: rgb(52 211 153 / 0.30);
+
+  --warning-color:   var(--amber-500);
+  --warning-ink:     var(--amber-500);
+  --warning-tint:    rgb(245 158 11 / 0.14);
+  --warning-border:  rgb(245 158 11 / 0.30);
+
+  --negative:        var(--red-500);            /* TRUE RED — validation/errors only */
+  --negative-ink:    var(--red-500);
+  --negative-tint:   rgb(244 63 94 / 0.14);
+  --negative-border: rgb(244 63 94 / 0.30);
+
+  --info:            var(--blue-400);
+  --info-ink:        var(--blue-400);
+  --info-tint:       rgb(56 189 248 / 0.14);
+  --info-border:     rgb(56 189 248 / 0.30);
+
+  --link:            var(--brand-ink);          /* links use -ink so they read on either mode */
+
+  /* Modal scrim */
+  --overlay: rgb(0 0 0 / 0.62);
+
+  /* shadcn semantic role aliases — kept so Button/Badge variants
+     destructive/success/warning keep resolving. */
+  --background:            var(--surface-0);
+  --foreground:            var(--ink-1);
+  --card:                  var(--surface-1);
+  --card-foreground:       var(--ink-1);
+  --popover:               var(--surface-2);
+  --popover-foreground:    var(--ink-1);
+  --primary:               var(--brand);
+  --primary-foreground:    var(--brand-text);
+  --secondary:             var(--surface-2);
+  --secondary-foreground:  var(--ink-1);
+  --muted:                 var(--surface-2);
+  --muted-foreground:      var(--ink-3);
+  --accent:                var(--surface-3);
+  --accent-foreground:     var(--ink-1);
+  --destructive:           var(--negative);
+  --destructive-foreground: var(--ink-1);
+  --destructive-tint:      var(--negative-tint);
+  --success:               var(--positive);
+  --success-foreground:    var(--ink-1);
+  --success-tint:          var(--positive-tint);
+  --warning:               var(--warning-color);
+  --warning-foreground:    var(--surface-0);
+  --info-foreground:       var(--ink-1);
+
+  --border:                var(--separator);
+  --border-highlight:      rgb(34 211 238 / 0.22);     /* electric cyan L-seam */
+  --border-highlight-soft: rgb(34 211 238 / 0.10);     /* softer for 2nd-tier bars */
+
+  /* Sidebar chrome — promoted from workspace-web's tier-3 to shared because
+     all three apps (workspace-web, console-web, backoffice-web) ship the same
+     left-rail recipe. A touch BRIGHTER than the feed (--surface-1 not
+     --surface-0) so the L-chrome reads as elevated. Workspace-web's tier-3
+     can override if its feed canvas differs; backoffice + console pick these
+     up automatically. */
+  --sidebar:                       var(--surface-1);
+  --sidebar-foreground:            var(--ink-2);
+  --sidebar-muted:                 var(--ink-3);
+  --sidebar-hover:                 var(--fill-2);
+  --sidebar-accent:                var(--surface-3);
+  --sidebar-accent-foreground:     var(--ink-1);
+
+  /* Channel/topbar header — shares the sidebar tone so header + rail read
+     as one continuous L-chrome plane (spec §4). Apps that want a separate
+     header band override in tier-3. */
+  --channel-header:                var(--surface-1);
+  --input:                 var(--fill-1);
+  --ring:                  var(--brand);
+  --code:                  var(--surface-2);
+  --offline:               var(--ink-3);
+
+  /* Gap-fillers */
+  --neutral:               var(--gray-500);
+  --neutral-foreground:    var(--ink-1);
+  --disabled:              var(--ink-4);
+  --selection:             var(--brand-tint);
+  --selection-foreground:  var(--brand-ink);
+  --focus-ring:            var(--brand);
+
+  /* ────────────────────────────────────────────────────────────
+     Geometry — graduated radii. Numbered scale (--radius-1..6) preserved for
+     back-compat with rounded-1/2/3/4/5/6 utilities. Named aliases use the same values.
+     T5 deltas: --radius-md 9px (was 8px), --radius-xl 15px (was 16px), --radius-2xl 20px (was 24px).
+     ──────────────────────────────────────────────────────────── */
+  --radius-1: 4px;      --radius-xs: var(--radius-1);
+  --radius-2: 6px;      --radius-sm: var(--radius-2);
+  --radius-3: 9px;      --radius-md: var(--radius-3);
+  --radius-4: 12px;     --radius-lg: var(--radius-4);
+  --radius-5: 15px;     --radius-xl: var(--radius-5);   /* L-seam */
+  --radius-6: 20px;     --radius-2xl: var(--radius-6);
+  --radius:   var(--radius-lg);
+  --table-header-height: 3rem;
+
+  /* Field rhythm — consumed by <Field>. */
+  --space-field-tight:   4px;
+  --space-field-compact: 6px;
+  --space-field:         8px;
+  --space-field-loose:   12px;
+
+  /* General spacing scale (4px base) */
+  --space-1: 4px;  --space-2: 6px;  --space-3: 8px;  --space-4: 12px;
+  --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 48px;
+  --space: var(--space-1);
+
+  /* Z-index hierarchy */
+  --z-base: 0;  --z-sticky: 10;  --z-dropdown: 20;  --z-sticky-footer: 30;
+  --z-modal-backdrop: 40;  --z-modal: 50;  --z-popover: 60;  --z-tooltip: 70;
+
+  /* Persona accents — 7 fixed hues. Index 4 = magenta (overlaps --consequential);
+     identity.ts skips index 4 in hash rotation. */
+  --persona-1: var(--cyan-500);     /* Nomik — brand-aligned */
+  --persona-2: var(--teal-400);
+  --persona-3: var(--indigo-400);
+  --persona-4: var(--magenta-500);  /* RESERVED — skipped from routine rotation */
+  --persona-5: var(--amber-400);
+  --persona-6: var(--purple-400);
+  --persona-7: var(--green-400);
+
+  /* Type — system stack for body, Montserrat for display. CJK fallbacks preserved. */
+  --font-sans: -apple-system, system-ui, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', Arial, 'PingFang SC', 'Source Han Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-display: "Montserrat", var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  /* Typography scale — base 15px (was 14px; +10% rescale to match Slack-class
+     reading density per operator feedback 2026-05-30). All Tier-2 sizes
+     bumped roughly proportionally. Pixel-pinned spec values that DON'T
+     scale automatically (RolePill 9.5px, ApprovalCard meta 11px, etc.) stay
+     spec-locked — the design system reads up to ~1px larger at the body
+     rung while the chip/meta rung stays compact. */
+  --text-size-xs:       13px;   /* was 12 */
+  --text-size-sm:       14px;   /* was 13 — body text */
+  --text-size-base:     15px;   /* was 14 — default */
+  --text-size-lg:       17px;   /* was 16 */
+  --text-size-xl:       20px;   /* was 18 */
+  --text-size-2xl:      22px;   /* was 20 */
+  --text-size-3xl:      26px;   /* was 24 */
+  --text-size-label-xs: 11px;   /* was 10 — badges, kbd, role pills */
+  --text-size-code-xs:  12px;   /* was 11 — mono meta, audit log */
+  --text-size-chat:     16px;   /* was 15 — workspace chat reading size */
+
+  --leading-tight:  1.2;
+  --leading-normal: 1.5;
+  --leading-loose:  1.75;
+  --leading-chat:   22px;       /* absolute — gutter timestamp aligns to body's first line */
+
+  --tracking-tight:  -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide:   0.02em;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semi:   600;
+  --font-weight-bold:   700;
+  --font-weight-extra:  800;
+
+  /* Motion */
+  --duration-fast:    150ms;
+  --duration-normal:  200ms;
+  --duration-slow:    300ms;
+  --duration-slower:  500ms;
+  --easing-linear:      linear;
+  --easing-ease-in:     cubic-bezier(0.4, 0, 1, 1);
+  --easing-ease-out:    cubic-bezier(0, 0, 0.2, 1);
+  --easing-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-bounce:      cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+  /* Shadow scale — dark-calibrated. Pure-black drop + warm inner top-highlight bevel.
+     2xs/xs are hairline contacts (no bevel); sm+ each layer two shadows. */
+  --shadow-bevel-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.30);
+  --shadow-xs:  0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-sm:  inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.40);
+  --shadow:     inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 6px rgb(0 0 0 / 0.42);
+  --shadow-md:  inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 12px rgb(0 0 0 / 0.45);
+  --shadow-lg:  inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 24px rgb(0 0 0 / 0.50);
+  --shadow-xl:  inset 0 1px 0 rgb(255 255 255 / 0.07), 0 16px 36px rgb(0 0 0 / 0.55);
+  --shadow-2xl: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 28px 56px rgb(0 0 0 / 0.62);
+
+  /* Glow API — TWO meanings, TWO glows (max two per viewport). */
+  --shadow-glow:               0 0 18px rgb(34 211 238 / 0.50);    /* routine · cyan */
+  --shadow-glow-consequential: 0 0 22px rgb(214 31 156 / 0.55);    /* irreversible · magenta */
+
+  /* Paper grain (hero surfaces only — via .grain-hero utility). */
+  --grain-hero: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='6'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/*
+  ────────────────────────────────────────────────────────────────────
+  Tier 2 · SEMANTIC ROLES · LIGHT (electric, fully WCAG-audited).
+  Opt in: <html data-theme="light">. Default (no attr) = dark.
+  Re-run wcag.py after ANY color change here.
+  ────────────────────────────────────────────────────────────────────
+*/
+[data-theme="light"] {
+  /* Same UA-signal as :root, flipped — keeps native controls in sync. */
+  color-scheme: light;
+
+  /* Surfaces step warm: cream canvas, warmer sidebar, brighter floated panel.
+     In LIGHT the panel is the BRIGHTEST surface (opposite of dark). */
+  --surface-0: var(--paper-300);   /* canvas */
+  --surface-1: var(--paper-400);   /* sidebar chrome */
+  --surface-2: var(--paper-150);
+  --surface-3: var(--paper-100);   /* raised — ApprovalCard, etc. */
+  --background: var(--paper-300);
+  --foreground: #1a1410;
+  --card: var(--paper-100);
+  --card-foreground: #1a1410;
+  --popover: var(--paper-100);
+  --popover-foreground: #1a1410;
+
+  /* Ink — audited on cream: ink1 16.0:1, ink2 9.9:1, ink3 5.7:1 (all PASS body). */
+  --ink-1: #1a1410;
+  --ink-2: #43392f;
+  --ink-3: #675c4e;
+  --ink-4: #978a78;
+  --muted: var(--paper-400);
+  --muted-foreground: #675c4e;
+
+  /* >>> BLACK-ALPHA fill ramp — the one structural change light REQUIRES <<< */
+  --fill-1: rgb(26 20 16 / 0.04);
+  --fill-2: rgb(26 20 16 / 0.06);
+  --fill-3: rgb(26 20 16 / 0.09);
+  --fill-4: rgb(26 20 16 / 0.13);
+  --separator: var(--paper-500);
+
+  /* Brand — FILL stays electric (dark text 10.2:1). TEXT uses --brand-ink. */
+  --brand: var(--cyan-500);              /* fill / ring / seam / glow */
+  --brand-ink: var(--cyan-700);          /* #0c6678 — cyan TEXT on cream (5.8:1) */
+  --brand-hover: var(--cyan-600);
+  --brand-active: var(--cyan-700);
+  --brand-tint: rgb(34 211 238 / 0.16);
+  --brand-text: #04161a;
+  --primary: var(--cyan-500);
+  --primary-foreground: #04161a;
+  --secondary: var(--paper-400);
+  --secondary-foreground: #1a1410;
+  --accent: var(--paper-400);
+  --accent-foreground: #1a1410;
+  --ring: var(--cyan-500);               /* electric focus ring */
+  --link: var(--brand-ink);
+
+  --signature: var(--teal-400);          /* fill stays lively */
+  --signature-ink: var(--teal-700);      /* #0b766b — teal TEXT on cream (4.8:1) */
+  --signature-hover: var(--teal-500);
+  --signature-tint: rgb(45 212 191 / 0.16);
+  --signature-text: #04161a;
+  --signature-glow: 0 0 0 1px rgb(11 118 107 / 0.18),
+                    0 18px 44px -22px rgb(11 118 107 / 0.32);
+
+  /* CONSEQUENTIAL — magenta fill bright (white text 4.6:1); ink darker for labels. */
+  --consequential: var(--magenta-500);
+  --consequential-ink: var(--magenta-700);   /* #ad1d7c — magenta TEXT/label (5.7:1) */
+  --consequential-hover: var(--magenta-400);
+  --consequential-foreground: #ffffff;
+  --consequential-tint: rgb(214 31 156 / 0.10);
+  --consequential-border: rgb(214 31 156 / 0.40);
+  --consequential-glow: 0 0 20px rgb(214 31 156 / 0.42);
+
+  /* Status — FILL = white-text-safe; INK = cream-text-safe */
+  --positive: var(--green-600);          /* fill, white text 5.2:1 */
+  --positive-ink: var(--green-600);      /* text on cream 4.6:1 */
+  --positive-tint:   rgb(12 125 78 / 0.12);
+  --positive-border: rgb(12 125 78 / 0.30);
+
+  --warning-color: var(--amber-700);     /* fill, white text 4.6:1 */
+  --warning-ink: var(--amber-800);       /* text on cream 4.7:1 */
+  --warning-tint:   rgb(165 103 10 / 0.12);
+  --warning-border: rgb(165 103 10 / 0.30);
+
+  --negative: var(--red-600);            /* TRUE RED #cc2929, white text 5.4:1 */
+  --negative-ink: var(--red-700);        /* #c52727 text on cream 5.0:1 */
+  --negative-tint:   rgb(204 41 41 / 0.10);
+  --negative-border: rgb(204 41 41 / 0.34);
+
+  --info: var(--blue-700);               /* #0e6f8c, text on cream 5.0:1 */
+  --info-ink: var(--blue-700);
+  --info-tint:   rgb(14 111 140 / 0.12);
+  --info-border: rgb(14 111 140 / 0.30);
+
+  /* shadcn aliases re-bound to flipped status values */
+  --destructive: var(--negative);
+  --destructive-foreground: #ffffff;
+  --destructive-tint: var(--negative-tint);
+  --success: var(--positive);
+  --success-foreground: #ffffff;
+  --success-tint: var(--positive-tint);
+  --warning: var(--warning-color);
+  --warning-foreground: #ffffff;
+  --info-foreground: #ffffff;
+
+  --border: var(--paper-500);
+  --border-highlight: rgb(34 211 238 / 0.55);   /* electric cyan L-seam, full pop on cream */
+  --border-highlight-soft: rgb(34 211 238 / 0.25);
+
+  /* Sidebar chrome (light) — warmer cream than the canvas (--paper-400 vs
+     --paper-300), so the rail still reads as elevated chrome on a paper-300
+     canvas. Mirrors the dark-mode promotion above. */
+  --sidebar:                       var(--paper-400);
+  --sidebar-foreground:            #43392f;     /* --ink-2 light */
+  --sidebar-muted:                 #675c4e;     /* --ink-3 light */
+  --sidebar-hover:                 rgb(26 20 16 / 0.06);
+  --sidebar-accent:                var(--paper-100);
+  --sidebar-accent-foreground:     #1a1410;
+  --channel-header:                var(--paper-400);
+  --input: var(--paper-500);
+  --code: var(--paper-200);
+  --offline: var(--ink-3);
+  --overlay: rgb(40 30 20 / 0.32);
+
+  --neutral: #a39884;
+  --disabled: var(--ink-4);
+  --selection: var(--brand-tint);
+  --selection-foreground: var(--brand-ink);
+  --focus-ring: var(--brand);
+
+  /* Personas — all 7 stay lively/bright fills on cream. Don't darken any
+     persona to a 700-rung here: a single dark patch among 6 electric tiles
+     breaks the gallery rhythm in identity rotations (agent grids, member
+     avatars, workspace switcher). */
+  --persona-1: var(--cyan-500);
+  --persona-2: var(--teal-400);
+  --persona-3: var(--indigo-400);
+  --persona-4: var(--magenta-500);
+  --persona-5: var(--amber-500);
+  --persona-6: var(--purple-500);
+  --persona-7: var(--green-600);
+
+  /* Light shadows — soft white inner bevel + warm drop. Bevel intentionally
+     understated (55% top edge, 50% rims) so cards read as PAPER not gloss. */
+  --shadow-bevel-highlight: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  --shadow-2xs: 0 1px 2px rgb(40 30 20 / 0.08);
+  --shadow-xs:  0 1px 2px rgb(40 30 20 / 0.09);
+  --shadow-sm:  inset 0 1px 0 rgb(255 255 255 / 0.50), 0 1px 2px rgb(40 30 20 / 0.10);
+  --shadow:     inset 0 1px 0 rgb(255 255 255 / 0.50), 0 2px 6px rgb(40 30 20 / 0.11);
+  --shadow-md:  inset 0 1px 0 rgb(255 255 255 / 0.50), 0 4px 12px rgb(40 30 20 / 0.12);
+  --shadow-lg:  inset 0 1px 0 rgb(255 255 255 / 0.50), 0 8px 24px rgb(40 30 20 / 0.14);
+  --shadow-xl:  inset 0 1px 0 rgb(255 255 255 / 0.50), 0 16px 36px rgb(40 30 20 / 0.16);
+  --shadow-2xl: inset 0 1px 0 rgb(255 255 255 / 0.50), 0 28px 56px rgb(40 30 20 / 0.18);
+  --shadow-glow:               0 0 18px rgb(34 211 238 / 0.45);
+  --shadow-glow-consequential: 0 0 20px rgb(214 31 156 / 0.42);
+
+  /* Paper grain — warm brown stain at very low alpha on cream. The dark
+     SVG used in dark mode (black at 5%) is invisible on near-black but
+     reads as a visibly darker patch on paper-400 cream — breaks the
+     uniform sidebar band where .grain-hero opts in (top wordmark strip,
+     hero ApprovalCard headers). Warm-brown @ 1.5% gives the same organic
+     micro-texture without darkening the surface. */
+  --grain-hero: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='6'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.30 0 0 0 0 0.25 0 0 0 0.015 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/*
+  ────────────────────────────────────────────────────────────────────
+  Tailwind v4 wiring — Maps Tier-2 roles into Tailwind's --color-* contract
+  so utilities (bg-brand, text-brand-ink, bg-consequential, text-consequential-ink,
+  shadow-glow, shadow-glow-consequential) resolve identically in every app.
+  ────────────────────────────────────────────────────────────────────
+*/
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-tint: var(--destructive-tint);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-border-highlight: var(--border-highlight);
+  --color-border-highlight-soft: var(--border-highlight-soft);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-code: var(--code);
+  --color-offline: var(--offline);
+  --color-link: var(--link);
+  --color-overlay: var(--overlay);
+
+  /* Surfaces */
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+
+  /* Ink */
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+
+  /* Fills */
+  --color-fill-1: var(--fill-1);
+  --color-fill-2: var(--fill-2);
+  --color-fill-3: var(--fill-3);
+  --color-fill-4: var(--fill-4);
+
+  /* Brand · CYAN — fill + ink + utility surfaces */
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
+
+  /* Signature · TEAL */
+  --color-signature: var(--signature);
+  --color-signature-ink: var(--signature-ink);
+  --color-signature-foreground: var(--signature-text);
+  --color-signature-tint: var(--signature-tint);
+  --color-signature-hover: var(--signature-hover);
+  --color-signature-strong: var(--brand-ink);
+
+  /* Consequential · MAGENTA — NEW T5 utility set */
+  --color-consequential: var(--consequential);
+  --color-consequential-ink: var(--consequential-ink);
+  --color-consequential-hover: var(--consequential-hover);
+  --color-consequential-foreground: var(--consequential-foreground);
+  --color-consequential-tint: var(--consequential-tint);
+  --color-consequential-border: var(--consequential-border);
+
+  /* Status — fill + ink + tint + border for each. */
+  --color-positive: var(--positive);
+  --color-positive-ink: var(--positive-ink);
+  --color-positive-tint: var(--positive-tint);
+  --color-positive-border: var(--positive-border);
+  --color-warning-color: var(--warning-color);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-border: var(--warning-border);
+  --color-negative: var(--negative);
+  --color-negative-ink: var(--negative-ink);
+  --color-negative-tint: var(--negative-tint);
+  --color-negative-border: var(--negative-border);
+  --color-info: var(--info);
+  --color-info-ink: var(--info-ink);
+  --color-info-tint: var(--info-tint);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-border: var(--info-border);
+
+  /* Sidebar chrome (shared cross-app) */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-channel-header: var(--channel-header);
+
+  /* Gap-fillers */
+  --color-neutral: var(--neutral);
+  --color-neutral-foreground: var(--neutral-foreground);
+  --color-disabled: var(--disabled);
+  --color-selection: var(--selection);
+  --color-selection-foreground: var(--selection-foreground);
+  --color-focus-ring: var(--focus-ring);
+
+  /* Persona */
+  --color-persona-1: var(--persona-1);
+  --color-persona-2: var(--persona-2);
+  --color-persona-3: var(--persona-3);
+  --color-persona-4: var(--persona-4);
+  --color-persona-5: var(--persona-5);
+  --color-persona-6: var(--persona-6);
+  --color-persona-7: var(--persona-7);
+
+  /* Raw ramp exposure */
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-850: var(--gray-850);
+  --color-gray-900: var(--gray-900);
+  --color-gray-950: var(--gray-950);
+
+  /* Fonts */
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+
+  /* Typography scale */
+  --text-xs:       var(--text-size-xs);
+  --text-sm:       var(--text-size-sm);
+  --text-base:     var(--text-size-base);
+  --text-lg:       var(--text-size-lg);
+  --text-xl:       var(--text-size-xl);
+  --text-2xl:      var(--text-size-2xl);
+  --text-3xl:      var(--text-size-3xl);
+  --text-label-xs: var(--text-size-label-xs);
+  --text-code-xs:  var(--text-size-code-xs);
+  --text-chat:               var(--text-size-chat);
+  --text-chat--line-height:  var(--leading-chat);
+  --leading-tight:  var(--leading-tight);
+  --leading-normal: var(--leading-normal);
+  --leading-loose:  var(--leading-loose);
+  --leading-chat:   var(--leading-chat);
+  --tracking-tight:  var(--tracking-tight);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide:   var(--tracking-wide);
+  --font-weight-normal: var(--font-weight-normal);
+  --font-weight-medium: var(--font-weight-medium);
+  --font-weight-semi:   var(--font-weight-semi);
+  --font-weight-bold:   var(--font-weight-bold);
+  --font-weight-extra:  var(--font-weight-extra);
+
+  /* Motion */
+  --duration-fast:   var(--duration-fast);
+  --duration-normal: var(--duration-normal);
+  --duration-slow:   var(--duration-slow);
+  --duration-slower: var(--duration-slower);
+  --ease-linear:      var(--easing-linear);
+  --ease-in:          var(--easing-ease-in);
+  --ease-out:         var(--easing-ease-out);
+  --ease-in-out:      var(--easing-ease-in-out);
+  --ease-bounce:      var(--easing-bounce);
+
+  /* Radii — numbered + named aliases */
+  --radius-1: var(--radius-1);
+  --radius-2: var(--radius-2);
+  --radius-3: var(--radius-3);
+  --radius-4: var(--radius-4);
+  --radius-5: var(--radius-5);
+  --radius-6: var(--radius-6);
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+
+  /* Shadows */
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs:  var(--shadow-xs);
+  --shadow-sm:  var(--shadow-sm);
+  --shadow:     var(--shadow);
+  --shadow-md:  var(--shadow-md);
+  --shadow-lg:  var(--shadow-lg);
+  --shadow-xl:  var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+  --shadow-glow: var(--shadow-glow);
+  --shadow-glow-consequential: var(--shadow-glow-consequential);
+}
+
+/*
+  Browser autofill repaint — neutralise Chrome/Safari's rgb(232 240 254) paint
+  that overrides bg-background after a saved-credential autofill. Inset shadow
+  trick + 5000s transition to outlast the autofill animation.
+*/
+@layer base {
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  textarea:-webkit-autofill:active,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus,
+  select:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px var(--background) inset !important;
+    -webkit-text-fill-color: var(--foreground) !important;
+    caret-color: var(--brand) !important;
+    border-color: var(--border) !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+  input:autofill, textarea:autofill, select:autofill {
+    background-color: var(--background) !important;
+    color: var(--foreground) !important;
+  }
+}
+
+/* Z-index utilities — Tailwind v4 doesn't auto-generate z-NAME from --z-NAME. */
+@utility z-base           { z-index: var(--z-base); }
+@utility z-sticky         { z-index: var(--z-sticky); }
+@utility z-dropdown       { z-index: var(--z-dropdown); }
+@utility z-sticky-footer  { z-index: var(--z-sticky-footer); }
+@utility z-modal-backdrop { z-index: var(--z-modal-backdrop); }
+@utility z-modal          { z-index: var(--z-modal); }
+@utility z-popover        { z-index: var(--z-popover); }
+@utility z-tooltip        { z-index: var(--z-tooltip); }
+
+/*
+  Active-nav-pill utility (T5 §7) — the "you are here" recipe used by every
+  sidebar/nav consumer. Single source of truth for the cyan brand-tinted look.
+  color-mix() can't be expressed as a Tailwind arbitrary value, so the recipe
+  lives here as a semantic utility. Apply with `className="nav-pill-active"`
+  (typically on the active branch of a className conditional).
+*/
+@utility nav-pill-active {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 36%, transparent);
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+/*
+  Paper-grain utility — opt-in texture on hero surfaces ONLY (sidebar header
+  band, hero ApprovalCard). Never the whole canvas — fights body legibility.
+  Promoted from workspace-web Tier-3 so console-web + future apps can use it.
+*/
+@utility grain-hero {
+  background-image: var(--grain-hero);
+  background-size: 140px 140px;
+}

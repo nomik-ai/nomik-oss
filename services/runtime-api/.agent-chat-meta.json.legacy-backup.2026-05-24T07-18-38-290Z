@@ -1,0 +1,431 @@
+{
+  "groups": [
+    {
+      "id": "grp.f28d104c-7544-40bf-a445-53250c088c6a",
+      "kind": "group",
+      "title": "product",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "33333333-3333-3333-3333-333333333333",
+          "kind": "agent"
+        },
+        {
+          "id": "66666666-6666-6666-6666-666666666666",
+          "kind": "agent"
+        },
+        {
+          "id": "55555555-5555-5555-5555-555555555555",
+          "kind": "agent"
+        },
+        {
+          "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "kind": "agent"
+        },
+        {
+          "id": "22222222-2222-2222-2222-222222222222",
+          "kind": "agent"
+        },
+        {
+          "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          "kind": "agent"
+        },
+        {
+          "id": "12121212-1212-1212-1212-121212121212",
+          "kind": "agent"
+        },
+        {
+          "id": "44444444-4444-4444-4444-444444444444",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false,
+        "responder": "lead"
+      },
+      "createdAt": "2026-05-21T07:04:19.353Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.e0f726ce-16da-42c1-8ebf-3c40f4f78fbb",
+      "kind": "group",
+      "title": "platform",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "77777777-7777-7777-7777-777777777777",
+          "kind": "agent"
+        },
+        {
+          "id": "99999999-9999-9999-9999-999999999999",
+          "kind": "agent"
+        },
+        {
+          "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "kind": "agent"
+        },
+        {
+          "id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false,
+        "responder": "lead"
+      },
+      "createdAt": "2026-05-21T07:04:19.359Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.b04ee266-0cda-46aa-b357-4e0e9f5e5d14",
+      "kind": "group",
+      "title": "agent",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "88888888-8888-8888-8888-888888888888",
+          "kind": "agent"
+        },
+        {
+          "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false,
+        "responder": "lead"
+      },
+      "createdAt": "2026-05-21T07:04:19.360Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.2f2deb4b-b2d8-4192-b2a9-c4379c933892",
+      "kind": "group",
+      "title": "leads",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "kind": "agent"
+        },
+        {
+          "id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+          "kind": "agent"
+        },
+        {
+          "id": "33333333-3333-3333-3333-333333333333",
+          "kind": "agent"
+        },
+        {
+          "id": "77777777-7777-7777-7777-777777777777",
+          "kind": "agent"
+        },
+        {
+          "id": "88888888-8888-8888-8888-888888888888",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false,
+        "responder": "lead"
+      },
+      "createdAt": "2026-05-21T07:04:19.361Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.c17761f1-aafb-4716-bd3e-9aff31ed135e",
+      "kind": "group",
+      "title": "Gmail",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "kind": "agent"
+        },
+        {
+          "id": "99999999-9999-9999-9999-999999999999",
+          "kind": "agent"
+        },
+        {
+          "id": "88888888-8888-8888-8888-888888888888",
+          "kind": "agent"
+        },
+        {
+          "id": "33333333-3333-3333-3333-333333333333",
+          "kind": "agent"
+        },
+        {
+          "id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+          "kind": "agent"
+        },
+        {
+          "id": "22222222-2222-2222-2222-222222222222",
+          "kind": "agent"
+        },
+        {
+          "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+          "kind": "agent"
+        },
+        {
+          "id": "66666666-6666-6666-6666-666666666666",
+          "kind": "agent"
+        },
+        {
+          "id": "Remy",
+          "kind": "agent"
+        },
+        {
+          "id": "44444444-4444-4444-4444-444444444444",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-21T08:56:04.927Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.4e8e62d8-5cfd-46b8-addc-9ef8046a15d1",
+      "kind": "group",
+      "title": "AWS Ctrl",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "kind": "agent"
+        },
+        {
+          "id": "77777777-7777-7777-7777-777777777777",
+          "kind": "agent"
+        },
+        {
+          "id": "99999999-9999-9999-9999-999999999999",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-21T12:54:14.025Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.7ec9a8f7-6142-4fc4-bbf8-846d05c58a70",
+      "kind": "group",
+      "title": "Papa",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "all",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-21T16:47:01.397Z",
+      "createdBy": "operator"
+    },
+    {
+      "id": "grp.2e2154e2-7ef4-4f63-83c1-2b3f6772fdef",
+      "kind": "group",
+      "title": "New Collaboration Channel",
+      "members": [
+        {
+          "id": "operator",
+          "kind": "operator"
+        },
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "kind": "agent"
+        },
+        {
+          "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "mention",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-22T06:38:51.155Z",
+      "createdBy": "cccccccc-cccc-cccc-cccc-cccccccccccc"
+    },
+    {
+      "id": "grp.0958518e-075a-46cb-bf25-5588938f2d44",
+      "kind": "group",
+      "title": "R2 alpha post-fix",
+      "members": [
+        {
+          "id": "15eef8c6-831e-4963-b763-9402ce0a86fe",
+          "kind": "human"
+        },
+        {
+          "id": "280968db-9fdf-4ea4-a579-f7e49b555afa",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "mention",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-23T21:06:21.671Z",
+      "createdBy": "15eef8c6-831e-4963-b763-9402ce0a86fe",
+      "workspaceId": "786d0c91-35ee-44ff-b16a-2aea374ae7b5"
+    },
+    {
+      "id": "grp.9c74b578-e878-4ee8-a8ba-aa55c5c2f79d",
+      "kind": "group",
+      "title": "R2H2 alpha",
+      "members": [
+        {
+          "id": "15eef8c6-831e-4963-b763-9402ce0a86fe",
+          "kind": "human"
+        },
+        {
+          "id": "280968db-9fdf-4ea4-a579-f7e49b555afa",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "mention",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-23T21:28:10.432Z",
+      "createdBy": "15eef8c6-831e-4963-b763-9402ce0a86fe",
+      "workspaceId": "786d0c91-35ee-44ff-b16a-2aea374ae7b5"
+    },
+    {
+      "id": "grp.fd5d0568-9187-468b-8e9d-2665169633ce",
+      "kind": "group",
+      "title": "R2H2v2 alpha",
+      "members": [
+        {
+          "id": "15eef8c6-831e-4963-b763-9402ce0a86fe",
+          "kind": "human"
+        },
+        {
+          "id": "280968db-9fdf-4ea4-a579-f7e49b555afa",
+          "kind": "agent"
+        }
+      ],
+      "policy": {
+        "trigger": "mention",
+        "maxFanout": 25,
+        "allowAgentCascade": false
+      },
+      "createdAt": "2026-05-23T21:30:10.718Z",
+      "createdBy": "15eef8c6-831e-4963-b763-9402ce0a86fe",
+      "workspaceId": "786d0c91-35ee-44ff-b16a-2aea374ae7b5"
+    }
+  ],
+  "aliases": [
+    [
+      "11111111-1111-1111-1111-111111111111",
+      "Atlas"
+    ],
+    [
+      "22222222-2222-2222-2222-222222222222",
+      "Devin"
+    ],
+    [
+      "33333333-3333-3333-3333-333333333333",
+      "Piper"
+    ],
+    [
+      "recreate-test-0001",
+      "RecreateTest"
+    ],
+    [
+      "44444444-4444-4444-4444-444444444444",
+      "Quinn"
+    ],
+    [
+      "66666666-6666-6666-6666-666666666666",
+      "Iris"
+    ],
+    [
+      "55555555-5555-5555-5555-555555555555",
+      "Remy"
+    ],
+    [
+      "12121212-1212-1212-1212-121212121212",
+      "Max"
+    ],
+    [
+      "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "Kit"
+    ],
+    [
+      "77777777-7777-7777-7777-777777777777",
+      "Nova"
+    ],
+    [
+      "88888888-8888-8888-8888-888888888888",
+      "Sol"
+    ],
+    [
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      "Tess"
+    ],
+    [
+      "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+      "Bo"
+    ],
+    [
+      "cccccccc-cccc-cccc-cccc-cccccccccccc",
+      "Dana"
+    ],
+    [
+      "dddddddd-dddd-dddd-dddd-dddddddddddd",
+      "Wren"
+    ],
+    [
+      "99999999-9999-9999-9999-999999999999",
+      "Reed"
+    ],
+    [
+      "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+      "Vera"
+    ]
+  ]
+}

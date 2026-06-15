@@ -1,0 +1,15 @@
+# Preview proxy image (AGENT-PREVIEW-AND-SERVICE-EXPOSURE §8.2 · D-PREVIEW-14).
+#
+# Dev runs the same nginx via docker-compose with the config BIND-MOUNTED. Coolify strips `-v`
+# bind-mounts (custom_docker_run_options), so prod can't mount the config — bake it into the image
+# instead. Build + deploy as a Coolify app on the `coolify` network, with a custom Traefik router:
+#   traefik.http.routers.preview.rule=HostRegexp(`^preview-.+\.nomik\.ai$`)
+#   traefik.http.routers.preview.entrypoints=https
+#   traefik.http.routers.preview.tls=true
+#   traefik.http.services.preview.loadbalancer.server.port=80
+# Build context = repo root:  docker build -f infra/docker/Dockerfile.preview-proxy -t <tag> .
+FROM nginx:1.27-alpine
+COPY infra/docker/preview-proxy/nginx-preview.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/healthz || exit 1

@@ -1,0 +1,28 @@
+# Buildkit daemon config for local-registry push from deploy.sh.
+#
+# Each shared-a/b/c buildkit container runs in its OWN docker container
+# with its OWN network + auth config. To push to the Coolify-managed
+# local registry it needs two settings here:
+#   1. The registry's address marked insecure (it's HTTP, not HTTPS).
+#   2. http=true (don't even try HTTPS first → no protocol-mismatch error).
+#
+# This file is mounted by deploy.sh + recycle-builders.sh when each
+# buildkit container is created (`docker buildx create --config …`).
+# Empty for non-local-registry paths — just falls through to defaults.
+#
+# AUDIT-2026-05-30 — added when the v15 deploy hit
+#   "https://10.0.2.2:5000/v2/...: dial tcp i/o timeout" because buildkit
+# was defaulting to HTTPS and the registry only serves HTTP.
+
+# Staging (utop) — registry container IP on the Coolify-managed
+# psxq3ld79gy5nupb494xkfq1 network.
+[registry."10.0.2.2:5000"]
+  http = true
+  insecure = true
+
+# Production (Oracle) — registry container IP on the Coolify-managed
+# lh0m1k1nwzi1cirugrzkaf52 network. Each host has only ONE of these
+# subnets present; the other entry is a harmless no-op.
+[registry."10.0.8.2:5000"]
+  http = true
+  insecure = true

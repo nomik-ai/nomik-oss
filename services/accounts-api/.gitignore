@@ -1,0 +1,4 @@
+# Local avatar storage. The accounts-api `POST /v1/auth/profile/avatar`
+# endpoint writes resized 256×256 WebP files here; they are served by the
+# `/avatars` static mount. Per-environment data, not source.
+storage/

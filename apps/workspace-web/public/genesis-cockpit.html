@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Context Genesis — live cockpit</title>
+<style>
+  :root{
+    --bg:#070a10; --bg2:#0b0f17; --panel:#0e131d; --panel2:#121826;
+    --line:#1d2738; --line2:#161e2c;
+    --ink:#e8eef6; --dim:#93a1b8; --faint:#5d6b85;
+    --brand:#19c39a; --brand-ink:#7fe9cf; --brand-bg:#08231d;
+    --you:#ffffff;
+    --pers:#c084fc; --pers-bg:#1a1030;        /* personal — violet */
+    --prof:#4aa3ff; --prof-bg:#0a1c34;        /* professional — blue */
+    --fin:#34d399;  --fin-bg:#06241b;          /* finance — emerald */
+    --warn:#f0b429; --bug:#f0625a;
+    --real:#19c39a; --partial:#f0b429; --planned:#5d6b85;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:
+    radial-gradient(1100px 620px at 78% -8%, #0d1b2e 0%, transparent 55%),
+    radial-gradient(900px 520px at 8% 110%, #161029 0%, transparent 55%),
+    var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+  code{font-family:var(--mono)}
+  .app{display:flex;flex-direction:column;height:100vh;width:100%}
+
+  /* header */
+  header{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.2px}
+  .pulse{width:11px;height:11px;border-radius:50%;background:var(--faint);
+    box-shadow:0 0 0 0 rgba(25,195,154,.6)}
+  .pulse.live{background:var(--brand);animation:beat 1.6s infinite}
+  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(25,195,154,.55)}70%{box-shadow:0 0 0 9px rgba(25,195,154,0)}100%{box-shadow:0 0 0 0 rgba(25,195,154,0)}}
+  .acct{color:var(--dim);font-size:12.5px}
+  .acct b{color:var(--ink);font-weight:600}
+  .spacer{flex:1}
+  .wsin{font:600 11.5px/1 var(--mono);color:var(--ink);background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;width:320px;outline:none}
+  .wsin:focus{border-color:#2c5fa8}
+  .clock{font:700 11px/1 var(--mono);color:var(--brand-ink);background:var(--brand-bg);
+    border:1px solid #11433a;border-radius:7px;padding:7px 10px;min-width:74px;text-align:center}
+  .ctrls{display:flex;gap:7px;align-items:center}
+  .btn{font:600 12px/1 var(--sans);color:var(--dim);background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:9px 13px;cursor:pointer;transition:.12s;display:inline-flex;gap:7px;align-items:center}
+  .btn:hover{color:var(--ink);border-color:#2c3a57}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{color:#04130f;background:var(--brand);border-color:var(--brand)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{font:600 11.5px/1 var(--mono);color:var(--dim);background:var(--panel);border:0;
+    border-right:1px solid var(--line);padding:8px 10px;cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--brand-bg);color:var(--brand-ink)}
+
+  /* body grid */
+  .grid{flex:1;display:grid;grid-template-columns:330px 1fr 350px;min-height:0}
+  .rail,.stream{overflow-y:auto;padding:16px 14px}
+  .rail{border-right:1px solid var(--line)}
+  .stream{border-left:1px solid var(--line)}
+  .stage-h,.stream-h{font:700 10px/1 var(--sans);letter-spacing:1.3px;text-transform:uppercase;color:var(--faint);margin:2px 4px 12px}
+
+  /* stage rail */
+  .stage{position:relative;border-radius:10px;margin-bottom:3px;transition:.2s}
+  .stage:not(:last-child):after{content:"";position:absolute;left:21px;top:36px;height:18px;width:2px;background:var(--line2);z-index:0}
+  .stage.done:not(:last-child):after,.stage.run:not(:last-child):after{background:linear-gradient(var(--brand),var(--line2))}
+  .stage .ico{flex:0 0 24px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);
+    display:grid;place-items:center;font:700 11px/1 var(--mono);color:var(--faint);background:var(--bg2);z-index:1;transition:.2s}
+  .stage .tx{min-width:0;flex:1}
+  .stage .nm{font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
+  .stage .ct{font:600 11px/1.3 var(--mono);color:var(--faint);margin-top:3px;min-height:14px}
+  .stage .st{font:600 8.5px/1 var(--mono);letter-spacing:.4px;border-radius:4px;padding:3px 5px;border:1px solid}
+  .st.real{color:var(--real);border-color:#11433a;background:#08231d}
+  .st.partial{color:var(--partial);border-color:#4a3a10;background:#231b07}
+  .st.planned{color:var(--planned);border-color:#28324a;background:#10141d}
+  .stage.idle{opacity:.5}
+  .stage.run{background-color:rgba(25,195,154,.06);background-image:linear-gradient(100deg,transparent 18%,rgba(25,195,154,.16) 50%,transparent 82%);
+    background-size:240px 100%;background-repeat:no-repeat;animation:shimmer 1.5s linear infinite}
+  @keyframes shimmer{0%{background-position:-240px 0}100%{background-position:calc(100% + 240px) 0}}
+  .stage.run .nm{color:#bff3e4}
+  .stage.run .ct{color:var(--brand-ink)!important}
+  .stage.run .ico{border-color:var(--brand);color:var(--brand);box-shadow:0 0 18px rgba(25,195,154,.55);
+    animation:spin 1.1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .stage.run .ico:before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--brand);border-top-color:transparent}
+  .stage.done .ico{border-color:var(--brand);background:var(--brand);color:#04130f}
+  .stage.done .ico:before{content:"✓"}
+  .stage.run .ico span,.stage.done .ico span{display:none}
+  .stage.planned-skip .ico{border-style:dashed}
+
+  /* canvas */
+  .stage-c{position:relative;min-width:0;display:flex;flex-direction:column}
+  .scene-h{padding:14px 20px 0;display:flex;align-items:baseline;gap:10px}
+  .scene-h h2{font-size:15px;margin:0;font-weight:650}
+  .scene-h p{margin:0;color:var(--dim);font-size:12.5px}
+  svg{flex:1;width:100%;display:block}
+  .legend2{display:flex;gap:16px;padding:8px 20px 14px;font-size:11.5px;color:var(--dim);flex-wrap:wrap}
+  .lg{display:inline-flex;gap:6px;align-items:center}
+  .dotc{width:10px;height:10px;border-radius:50%}
+  .node{transform-box:fill-box;transform-origin:center;opacity:0;animation:pop .5s cubic-bezier(.2,1.3,.4,1) forwards}
+  @keyframes pop{0%{opacity:0;transform:scale(.1)}60%{opacity:1;transform:scale(1.18)}100%{opacity:1;transform:scale(1)}}
+  .edge{opacity:0;animation:fade .6s ease forwards}
+  @keyframes fade{to{opacity:1}}
+  .hull{opacity:0;animation:hullin .8s ease forwards}
+  @keyframes hullin{to{opacity:1}}
+  .ring-label{font:600 10px/1 var(--mono);fill:var(--dim)}
+  .you-label{font:700 12px/1 var(--sans);fill:#fff}
+  .nlabel{font:500 9.5px/1 var(--sans);fill:#aab6cc}
+
+  /* counters footer */
+  footer{display:flex;gap:0;border-top:1px solid var(--line);background:var(--bg2)}
+  .cm{flex:1;padding:11px 16px;border-right:1px solid var(--line2);text-align:left}
+  .cm:last-child{border-right:0}
+  .cm .v{font:700 19px/1 var(--mono);color:var(--ink);letter-spacing:-.5px}
+  .cm .v.brand{color:var(--brand-ink)}
+  .cm .k{font:600 9.5px/1 var(--sans);letter-spacing:.6px;text-transform:uppercase;color:var(--faint);margin-top:5px}
+
+  /* stream ticker — the wild live feed */
+  .livehead{display:flex;align-items:center;gap:9px;font:800 11px/1 var(--sans);letter-spacing:1.3px;
+    text-transform:uppercase;color:var(--ink);margin:2px 2px 12px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+  .livedot{width:9px;height:9px;border-radius:50%;background:var(--faint)}
+  .livedot.on{background:var(--bug);box-shadow:0 0 0 0 rgba(240,98,90,.65);animation:livebeat 1.1s infinite}
+  @keyframes livebeat{0%{box-shadow:0 0 0 0 rgba(240,98,90,.6)}70%{box-shadow:0 0 0 7px rgba(240,98,90,0)}100%{box-shadow:0 0 0 0 rgba(240,98,90,0)}}
+  .livecount{margin-left:auto;font:800 12px/1 var(--mono);color:var(--brand-ink);background:var(--brand-bg);
+    border:1px solid #11433a;border-radius:6px;padding:5px 9px;letter-spacing:0}
+  .tick{display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:11px;margin-bottom:6px;
+    border:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 9%,var(--panel)),var(--panel) 60%);
+    border-left:3px solid var(--tc);opacity:0;transform-origin:right center;
+    animation:tickin .5s cubic-bezier(.2,1.25,.3,1) forwards}
+  @keyframes tickin{0%{opacity:0;transform:translateX(22px) scale(.94)}100%{opacity:1;transform:none}}
+  .tick:first-child{animation:tickin .5s cubic-bezier(.2,1.25,.3,1) forwards, tflash 1.4s ease forwards}
+  @keyframes tflash{0%{box-shadow:0 0 0 1.5px var(--tc),0 0 24px -3px var(--tc)}100%{box-shadow:0 0 0 0 transparent}}
+  .tick .av{flex:0 0 28px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+    font:800 10px/1 var(--mono);color:#06120f;box-shadow:0 0 12px -3px var(--tc)}
+  .tick .tn{min-width:0;flex:1}
+  .tick .tnm{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tick .tmeta{font:600 9.5px/1.3 var(--mono);color:var(--faint);text-transform:capitalize}
+  .tick .tkind{font:800 8px/1 var(--mono);text-transform:uppercase;letter-spacing:.4px;padding:4px 6px;border-radius:5px;
+    border:1px solid var(--tc);color:var(--tc);background:color-mix(in srgb,var(--tc) 14%,transparent)}
+  .muted{color:var(--faint);font-size:11px;padding:8px 4px;line-height:1.5}
+
+  /* per-step dropdown */
+  .srow{display:flex;gap:11px;align-items:flex-start;padding:9px;border-radius:10px;cursor:pointer}
+  .srow:hover{background:rgba(255,255,255,.03)}
+  .chev{margin-left:auto;color:var(--faint);font-size:10px;transition:.18s;padding-top:3px}
+  .stage.open .chev{transform:rotate(90deg);color:var(--brand-ink)}
+  .sresult{padding:0 10px 12px 44px;font-size:11.5px;animation:fade .25s ease}
+  .sresult .rr{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line2)}
+  .sresult .rk{color:var(--dim);min-width:0}.sresult .rv{font-family:var(--mono);color:var(--ink);font-weight:600;text-align:right}
+  .sresult .li{padding:4px 0;border-bottom:1px solid var(--line2);display:flex;gap:7px;align-items:center}
+  .sresult .li .d{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .sresult .li .ln{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--ink)}
+  .sresult .li .lm{font:600 8.5px/1 var(--mono);color:var(--faint);white-space:nowrap}
+  .sresult .planned-note{color:var(--planned);font-style:italic;padding:5px 0;line-height:1.5}
+
+  /* resolved end-state */
+  body.resolved .grid{grid-template-columns:330px 1fr 440px}
+  body.resolved #gNodes .node[data-i]{cursor:pointer}
+  body.resolved .scene-h h2{font-size:16px}
+  .worldfilter{align-self:center;margin-left:auto}
+  .rptabs{display:flex;gap:5px;margin-bottom:14px}
+  .rptabs button{flex:1;font:600 11.5px/1 var(--sans);color:var(--dim);background:var(--panel);
+    border:1px solid var(--line);border-radius:8px;padding:9px 6px;cursor:pointer}
+  .rptabs button[aria-pressed="true"]{color:var(--ink);background:var(--brand-bg);border-color:#11433a}
+  .rptabs button .b{font-family:var(--mono);color:var(--faint);margin-left:5px}
+  .rptabs button[aria-pressed="true"] .b{color:var(--brand-ink)}
+  .cold{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel);margin-bottom:7px}
+  .cold .cx{flex:0 0 auto;color:var(--bug);font-size:9px;margin-top:3px}
+  .detail .dback{font:600 11.5px/1 var(--sans);color:var(--brand-ink);background:none;border:0;cursor:pointer;
+    padding:0;margin-bottom:14px;display:inline-flex;gap:5px;align-items:center}
+  .detail .dname{font-size:18px;font-weight:680}
+  .detail .drole{display:inline-flex;gap:6px;align-items:center;font:600 11px/1 var(--mono);
+    border-radius:20px;padding:6px 10px;margin-top:9px}
+  .detail h4{font:700 9.5px/1 var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--faint);margin:20px 0 8px}
+  .chip2{font:600 9px/1 var(--mono);border-radius:5px;padding:4px 6px;border:1px solid}
+  .chip-you{color:var(--warn);border-color:#4a3a10;background:#231b07}
+  .chip-run{color:var(--brand-ink);border-color:#11433a;background:#08231d}
+  #scene.sel-on .node:not(.sel){opacity:.2}
+  #scene.sel-on .edge{opacity:.1}
+  .node[data-hide="1"],.edge[data-hide="1"]{display:none}
+
+  /* openable list rows + rich detail */
+  .orow{display:flex;gap:10px;align-items:center;padding:11px;border:1px solid var(--line);border-radius:11px;
+    background:var(--panel);margin-bottom:7px;cursor:pointer;transition:.13s}
+  .orow:hover{border-color:#2c3a57;background:#141b2a;transform:translateX(-2px)}
+  .orow .nb{flex:1;min-width:0}.orow .nt{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .orow .nd{font:600 10px/1.3 var(--mono);color:var(--faint);margin-top:2px}
+  .orow .chev2{color:var(--faint);font-size:17px;font-weight:700;flex:0 0 auto}
+  .orow:hover .chev2{color:var(--brand-ink)}
+  .orow.cold-row .cx{color:var(--bug);font-size:9px;flex:0 0 auto}
+  .npx{flex:0 0 auto;font:700 11px/1 var(--mono);color:var(--warn);background:#231b07;border:1px solid #4a3a10;border-radius:5px;padding:4px 6px}
+  .cdot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .dtag{font:700 9.5px/1 var(--mono);letter-spacing:.6px;text-transform:uppercase;color:var(--warn);margin-bottom:9px}
+  .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+  .dg{background:var(--bg2);border:1px solid var(--line2);border-radius:9px;padding:9px 10px;min-width:0}
+  .dg .gk{display:block;font:600 9px/1 var(--sans);letter-spacing:.5px;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+  .dg .gv{font:700 12px/1.2 var(--mono);color:var(--ink);word-break:break-word}
+  .dp{font-size:12.5px;color:var(--dim);line-height:1.55;margin:0}
+  .trow{display:flex;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)}
+  .trow .tfrom{font:700 8.5px/1 var(--mono);text-transform:uppercase;border-radius:4px;padding:4px 6px;flex:0 0 auto}
+  .trow .tfrom.you{color:var(--brand-ink);background:var(--brand-bg);border:1px solid #11433a}
+  .trow .tfrom.them{color:var(--prof);background:var(--prof-bg);border:1px solid #143a63}
+  .trow .ts{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--ink)}
+  .trow .td{font:600 9.5px/1 var(--mono);color:var(--faint);flex:0 0 auto}
+  .mrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line2);font-size:12px}
+  .mrow .d{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .mrow .ln{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+  .draft{border:1px solid var(--line);border-radius:11px;background:var(--bg2);overflow:hidden;margin-top:4px}
+  .draft .dh{padding:10px 12px;font:600 12px/1.3 var(--sans);border-bottom:1px solid var(--line2);background:var(--panel)}
+  .draft .db{margin:0;padding:12px;font:500 11.5px/1.65 var(--mono);color:var(--ink);white-space:pre-wrap;max-height:230px;overflow:auto}
+  .dactions{display:flex;gap:7px;padding:10px 12px;border-top:1px solid var(--line2);flex-wrap:wrap}
+  .abtn{font:700 11px/1 var(--sans);border-radius:8px;padding:9px 12px;cursor:pointer;border:1px solid var(--line);color:var(--dim);background:var(--panel)}
+  .abtn:hover{color:var(--ink);border-color:#2c3a57}
+  .abtn.primary{color:#04130f;background:var(--brand);border-color:var(--brand)}
+  .abtn.ghost{color:var(--faint)}
+  .gatehint{padding:9px 12px;font:600 10px/1.45 var(--mono);color:var(--brand-ink);background:var(--brand-bg);border-top:1px solid #11433a}
+
+  /* ── the user-facing layer: recognition + money + project cards ── */
+  .recog{padding:18px 22px 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(25,195,154,.05),transparent)}
+  .recog .rline{font:600 19px/1.4 var(--sans);color:var(--ink);letter-spacing:-.2px;margin:0}
+  .recog .rline b{color:var(--brand-ink);font-weight:720}
+  .recog .rline .pers{color:var(--pers)} .recog .rline .prof{color:var(--prof)} .recog .rline .warn{color:var(--warn)} .recog .rline .fin{color:var(--fin)}
+  .recog .rsub{margin:7px 0 0;color:var(--faint);font-size:12px}
+  .moneystrip{display:flex;gap:10px;padding:13px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .mcard{flex:1;min-width:140px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+  .mcard .mv{font:740 22px/1 var(--mono);letter-spacing:-.5px}
+  .mcard.in .mv{color:var(--fin)} .mcard.out .mv{color:var(--warn)} .mcard.sub .mv{color:var(--prof)} .mcard.cold .mv{color:var(--bug)} .mcard.need .mv{color:var(--brand-ink)}
+  .mcard .mk{font:600 10px/1.3 var(--sans);letter-spacing:.4px;text-transform:uppercase;color:var(--faint);margin-top:6px}
+  /* project cards */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:16px 22px;overflow-y:auto;align-content:start}
+  .worldcol{min-width:0;display:flex;flex-direction:column}
+  .wcolh{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--sans);letter-spacing:1.1px;text-transform:uppercase;color:var(--wc);padding:0 2px 9px;border-bottom:2px solid color-mix(in srgb,var(--wc) 55%,transparent);margin-bottom:12px}
+  .wcolh .wcn{margin-left:auto;font-family:var(--mono);color:var(--faint);font-size:11px;letter-spacing:0}
+  .wcards{display:flex;flex-direction:column;gap:10px}
+  .pcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+  .n2tag.proj{color:var(--brand-ink);border-color:#11433a;background:#08231d}
+  .n2tag.role{color:var(--fin);border-color:#06241b}
+  .pcard{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:14px;cursor:pointer;transition:.13s;position:relative;overflow:hidden}
+  .pcard:hover{border-color:#2c3a57;background:#141b2a;transform:translateY(-2px)}
+  .pcard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--pc)}
+  .pcard .pk{display:flex;align-items:center;gap:7px;font:700 9px/1 var(--mono);letter-spacing:.5px;text-transform:uppercase;color:var(--pc)}
+  .pcard .ptitle{font:680 15px/1.25 var(--sans);color:var(--ink);margin:9px 0 0;word-break:break-word}
+  .pcard .pmeta{font:600 11px/1.4 var(--mono);color:var(--faint);margin-top:7px}
+  .pcard .pheat{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font:700 10px/1 var(--mono);color:var(--warn);background:#231b07;border:1px solid #4a3a10;border-radius:6px;padding:5px 7px}
+  .pcard .pcool{margin-top:10px;font:600 10px/1 var(--mono);color:var(--faint)}
+  .seg.viewseg{margin-left:auto}
+  /* needs-you with inline meaning */
+  .need2{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 13px;margin-bottom:9px;cursor:pointer;transition:.13s}
+  .need2:hover{border-color:#2c3a57;background:#141b2a}
+  .need2 .n2h{display:flex;gap:9px;align-items:center}
+  .need2 .n2px{flex:0 0 auto;font:740 11px/1 var(--mono);color:#04130f;background:var(--brand);border-radius:6px;padding:5px 7px}
+  .need2 .n2who{flex:1;min-width:0;font:680 13px/1.25 var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .need2 .n2amt{flex:0 0 auto;font:740 12px/1 var(--mono);color:var(--fin)}
+  .need2 .n2sum{margin:8px 0 0;font:500 12px/1.5 var(--sans);color:var(--dim)}
+  .need2 .n2meta{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+  .n2tag{font:600 9px/1 var(--mono);text-transform:uppercase;letter-spacing:.3px;border-radius:5px;padding:4px 6px;border:1px solid var(--line2);color:var(--faint)}
+  .n2tag.due{color:var(--warn);border-color:#4a3a10} .n2tag.move{color:var(--brand-ink);border-color:#11433a}
+  /* rail collapse */
+  body.lean .rail{display:none}
+  body.lean .grid{grid-template-columns:1fr 360px}
+  .railtoggle{font:600 11px/1 var(--sans);color:var(--faint);background:none;border:0;cursor:pointer;padding:4px 6px}
+  .railtoggle:hover{color:var(--brand-ink)}
+  .relchip{font:600 10px/1 var(--sans);color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 10px;cursor:pointer;transition:.12s}
+  .relchip:hover{color:var(--ink);border-color:#2c3a57}
+  .relchip.on{color:#04130f;background:var(--brand);border-color:var(--brand)}
+
+  /* ── live feedback: overall progress · stage timing · body-read bar ── */
+  .clock.live{color:var(--brand-ink);border-color:#11433a}
+  .progress{display:flex;align-items:center;gap:12px;padding:8px 22px;border-bottom:1px solid var(--line);background:var(--bg2)}
+  .progress .plabel{font:700 11px/1 var(--sans);color:var(--brand-ink);white-space:nowrap;letter-spacing:.2px}
+  .progress .track{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+  .progress .track i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--brand),var(--brand-ink));transition:width .4s ease}
+  .progress .pcount{font:600 11px/1 var(--mono);color:var(--faint);white-space:nowrap}
+  .stage .dur{font:600 9px/1 var(--mono);color:var(--faint);margin-left:auto;padding:0 4px}
+  .stage.run .dur{color:var(--brand-ink)}
+  .cbar{margin:6px 2px 1px;height:4px;border-radius:3px;background:var(--line);overflow:hidden}
+  .cbar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--brand),var(--brand-ink));transition:width .35s ease}
+  @media (prefers-reduced-motion: reduce){
+    .stage.run,.stage.run .ico,.pulse.live,.livedot.on,.node,.edge,.hull,.tick{animation:none!important}
+    .progress .track i,.cbar i{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="brand"><span class="pulse" id="pulse"></span> Context Genesis · cockpit</span>
+    <span class="acct">ws <b id="acct">—</b></span>
+    <span class="spacer"></span>
+    <input id="wsInput" class="wsin" spellcheck="false" aria-label="workspace id"/>
+    <div class="seg" id="winseg" role="group" aria-label="window">
+      <button data-w="90d" aria-pressed="true">90d</button>
+      <button data-w="1y" aria-pressed="false">1y</button>
+      <button data-w="all" aria-pressed="false">all</button>
+    </div>
+    <span class="clock" id="clock">idle</span>
+    <div class="ctrls">
+      <button class="railtoggle" id="railtoggle" title="show / hide the pipeline">⚙ How do you know this?</button>
+      <button class="btn primary" id="startbtn">▶ Read my Gmail</button>
+      <button class="btn" id="stopbtn" disabled>■ Stop</button>
+      <button class="btn" id="resetbtn" title="Wipe this workspace’s Context Genesis data (contexts · entity graph · comprehension + domain caches) so the next “Read my Gmail” rebuilds from scratch. Owner-only · cannot be undone. Your Gmail connection, grants and household are kept.">↺ Reset</button>
+    </div>
+  </header>
+
+  <div class="progress" id="prog" hidden>
+    <span class="plabel" id="plabel">Idle</span>
+    <div class="track"><i id="pbar"></i></div>
+    <span class="pcount" id="pcount">step 0/10</span>
+  </div>
+
+  <div class="grid">
+    <div class="rail">
+      <div class="stage-h">The pipeline · live</div>
+      <div id="stages"></div>
+      <div class="muted" style="margin-top:10px">
+        <span style="color:var(--real)">●</span> wired in prod ·
+        <span style="color:var(--partial)">●</span> partial ·
+        <span style="color:var(--planned)">●</span> planned. Live data from the real sweep + project()/needs-you.
+      </div>
+    </div>
+
+    <div class="stage-c">
+      <div id="recog" class="recog" style="display:none"></div>
+      <div id="money" class="moneystrip" style="display:none"></div>
+      <div class="scene-h">
+        <div style="min-width:0">
+          <h2 id="sceneTitle">Press “Read my Gmail”</h2>
+          <p id="sceneSub">Streams your connected mailbox through the real pipeline.</p>
+        </div>
+        <div class="seg viewseg" id="viewseg" style="display:none">
+          <button data-v="cards" aria-pressed="true">Projects</button>
+          <button data-v="map" aria-pressed="false">Map</button>
+        </div>
+        <div class="seg worldfilter" id="worldseg" style="display:none">
+          <button data-wd="all" aria-pressed="true">All</button>
+          <button data-wd="personal" aria-pressed="false">Personal</button>
+          <button data-wd="professional" aria-pressed="false">Professional</button>
+        </div>
+      </div>
+      <div id="cards" class="cards" style="display:none"></div>
+      <svg id="scene" viewBox="0 0 760 470" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="gYou" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#c7d2e0"/>
+          </radialGradient>
+          <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g id="gEdges"></g>
+        <g id="gHulls"></g>
+        <g id="gNodes"></g>
+        <g id="gHubs"></g>
+        <g id="gYou"></g>
+      </svg>
+      <div class="legend2" id="legend2">
+        <span class="lg"><span class="dotc" style="background:var(--you);box-shadow:0 0 8px #fff"></span> you</span>
+        <span class="lg"><span class="dotc" style="background:var(--pers)"></span> personal</span>
+        <span class="lg"><span class="dotc" style="background:var(--prof)"></span> professional</span>
+        <span class="lg"><span class="dotc" style="background:var(--fin)"></span> finance</span>
+        <span class="lg" style="color:var(--faint)">○ proposed — confirm to make it true</span>
+      </div>
+    </div>
+
+    <div class="stream">
+      <div id="processPanel">
+        <div class="livehead"><span class="livedot" id="livedot"></span> Connecting the dots <span class="livecount" id="tcount">0 found</span></div>
+        <div id="ticker"></div>
+      </div>
+      <div id="resultPanel" style="display:none">
+        <div class="stream-h">Your map · what you keep</div>
+        <div id="rpTabs" class="rptabs"></div>
+        <div id="tabBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="counters"></footer>
+</div>
+
+<script>
+// ── config — served from the app origin (:3105); the workspaces-api is :3103 ──
+const qs = new URLSearchParams(location.search);
+const API = qs.get('api') || (location.origin.startsWith('http') ? location.origin.replace(/:\d+$/, ':3103') : 'http://localhost:3103');
+let WS = qs.get('ws') || '41ffd4c0-abba-4f70-8fad-467cc8059449';
+const ACCOUNTS = qs.get('accounts') || (location.origin.startsWith('http') ? location.origin.replace(/:\d+$/, ':3101') : 'http://localhost:3101');
+const $=s=>document.querySelector(s);
+const cssv=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const SVGNS="http://www.w3.org/2000/svg";
+const el=(t,a={})=>{const e=document.createElementNS(SVGNS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString();
+// The access cookie (aw_at) is short-lived; like the app, refresh it via the accounts-api on a 401.
+async function refreshAuth(){ try{ const r=await fetch(`${ACCOUNTS}/v1/auth/refresh`,{method:'POST',credentials:'include'}); return r.ok; }catch{ return false; } }
+// One credentialed fetch with a single refresh-retry on 401.
+async function authedFetch(url, opts={}){
+  let res=await fetch(url,{credentials:'include',...opts});
+  if(res.status===401 && await refreshAuth()) res=await fetch(url,{credentials:'include',...opts});
+  return res;
+}
+async function api(path, opts){
+  const res=await authedFetch(`${API}/v1/workspaces/${encodeURIComponent(WS)}/context${path}`,{headers:{Accept:'application/json'},...opts});
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ── the pipeline rail ────────────────────────────────────────────────────────
+// Order follows the real pipeline: ingest → the CHEAP structural tier (classify · resolve · language) over
+// the WHOLE mailbox → discover → the FRONTIER read of the distilled few → persist → project → needs-you.
+const STAGES=[
+ {id:"ingest",   n:"Ingest",            num:1, status:"real",    note:"all headers · From/To/Cc/Reply-To · metadata scope"},
+ {id:"verify",   n:"Verify origin",     num:2, status:"real",    note:"DKIM/SPF/DMARC per sender · merges on the d= identity, not the From"},
+ {id:"classify", n:"Classify senders",  num:3, status:"real",    note:"role by RFC headers + behaviour (not words) · academic by TLD · customer/vendor · Reply-To human"},
+ {id:"resolve",  n:"Resolve identity",  num:4, status:"real",    note:"exact + Jaro-Winkler fuzzy merge · DKIM-keyed (spoofed senders never fused into the real entity)"},
+ {id:"lang",     n:"Detect language",   num:5, status:"partial", note:"per-sender detect (no sidecar) · translate planned"},
+ {id:"contexts", n:"Discover + name",   num:6, status:"real",    note:"topic clusters (TF-IDF bridge) · self-named (DeepSeek)"},
+ {id:"comprehend",n:"Comprehend",       num:7, status:"real",    note:"sweep + on-demand · distilled body (no quotes/sig/HTML) · DeepSeek · matter·money·move"},
+ {id:"graph",    n:"Build & persist",   num:8, status:"real",    note:"entities · roles · web · comprehension facts"},
+ {id:"project",  n:"Project (clamped)", num:9, status:"real",    note:"the one awareness read"},
+ {id:"needs",    n:"Needs-you",         num:10,status:"real",    note:"value-weighted (customers/owed first) · surfaces gone-cold · fresh summaries"},
+];
+// PROPOSED relational role (from the backend SenderProfile.relationRole) — what they are to you.
+const RELATION={
+ personal:{label:"Personal",     sub:"relationship", judgment:true},
+ customer:{label:"Customer",     sub:"they pay you", judgment:true},
+ contact: {label:"Contact",      sub:"business two-way", judgment:true},
+ vendor:  {label:"Vendor",       sub:"you pay them", judgment:false},
+ bulk:    {label:"Bulk / noise", sub:"newsletters", judgment:false},
+};
+
+// ── WHO IS WHO — surface the identity facts the engine already computes (all on the wire) ──────────
+// trust = "is this really them?" (DKIM/SPF/DMARC → SenderProfile.trust); shown on the PERSON, not just in
+// the Verify aggregate. domain kind = "what kind of org" (learned context_domain_type, fetched on resolve;
+// falls back to the sender's own signals). priorityReason = the "why they rank" in plain words.
+const TRUST={
+ 'verified-sender':{label:'Verified',       ic:'✓', c:'--brand-ink', tip:'DMARC-aligned — provably who they claim to be'},
+ 'known':          {label:'Authenticated',  ic:'✓', c:'--prof',      tip:'DKIM-signed but not DMARC-aligned'},
+ 'unverified':     {label:'Unverified',     ic:'?', c:'--faint',     tip:'no Authentication-Results — origin unproven'},
+ 'suspected-spoof':{label:'Suspected spoof',ic:'⚠', c:'--bug',       tip:'DKIM/SPF/DMARC failed — may be forged'},
+};
+const trustOf=p=>TRUST[(p&&p.trust)||'unverified']||TRUST.unverified;
+const SIDE={you:{label:'You & your side',c:'--brand-ink'},counterparty:{label:'The other side',c:'--prof'},third_party:{label:'Others named',c:'--faint'}};
+const DOMAINTYPES=new Map(); // domain → {type,source,status} from /domains (confirmed beats proposed)
+const DOMAINKIND={bank:{ic:'🏦',label:'Bank'},saas:{ic:'🔁',label:'Subscription'},school:{ic:'🎓',label:'Academic'},government:{ic:'🏛',label:'Government'},health:{ic:'⚕',label:'Health'},legal:{ic:'⚖',label:'Legal'},consumer:{ic:'👤',label:'Personal mail'}};
+// What KIND of party this is — the learned domain type first, else derived from the sender's own signals.
+function kindLabel(p){
+  const dt=DOMAINTYPES.get(String(p.domain||'').toLowerCase());
+  if(dt&&DOMAINKIND[dt.type])return DOMAINKIND[dt.type];
+  if(p.sensitivity==='financial')return {ic:'💳',label:'Finance / billing'};
+  if(p.bulk||p.role==='bulk')return {ic:'🔁',label:'Bulk / automated'};
+  if(p.role==='organization')return {ic:'🏢',label:'Organisation'};
+  if(p.role==='person')return {ic:'👤',label:'Person'};
+  return {ic:'•',label:'—'};
+}
+// Why this sender ranks where it does — plain words from the priority signals (replied/human/recency/role/bulk).
+function priorityReason(p){
+  const s=[]; if(p.replied)s.push('you reply'); if(p.human&&!p.replied)s.push('a real person');
+  const days=p.lastSeen?Math.round((Date.now()-p.lastSeen)/864e5):null;
+  if(days!=null&&days<=21)s.push('recent'); else if(days!=null&&days>365)s.push('long dormant');
+  if(p.relationRole==='customer')s.push('a customer'); else if(p.relationRole==='vendor')s.push('a vendor');
+  if(p.bulk||p.noise)s.push('bulk / automated');
+  const pr=Number(p.priority)||0; const head=pr>=120?'Ranks high':pr<40?'Ranks low':'Mid rank';
+  return s.length?`${head} — ${s.join(' · ')}`:head;
+}
+// The owner-side roster: group the comprehension's participants by side (you / the other side / others named).
+function rosterHTML(parts){
+  if(!parts||!parts.length)return '';
+  const g={you:[],counterparty:[],third_party:[]};
+  parts.forEach(p=>{(g[p.side]||g.third_party).push(p);});
+  return Object.entries(g).filter(([,a])=>a.length).map(([side,a])=>{const s=SIDE[side]||SIDE.third_party;
+    return `<div style="margin:0 0 9px"><div class="dtag" style="color:${cssv(s.c)};margin-bottom:5px">${esc(s.label)}</div>${a.map(pp=>`<div class="mrow"><span class="d" style="background:${cssv(s.c)}"></span><span class="ln">${esc(pp.name||pp.email||'—')}</span>${pp.role?`<span style="font:600 9.5px/1 var(--mono);color:var(--faint);margin-left:auto;flex:0 0 auto">${esc(pp.role)}</span>`:''}</div>`).join('')}</div>`;}).join('');
+}
+// The who-is-who census — the SHAPE of your world by relation role + the "set aside as noise" count (why-NOT).
+function censusHTML(){
+  const by={}; senders.forEach(p=>{const r=p.relationRole||'contact'; by[r]=(by[r]||0)+1;});
+  const order=[['customer','customers'],['contact','contacts'],['personal','personal'],['vendor','vendors'],['bulk','bulk']];
+  const parts=order.filter(([k])=>by[k]).map(([k,l])=>`<b>${by[k]}</b> ${l}`);
+  const aside=Math.max(0,(live.totalSenders||0)-senders.length);
+  let s=parts.join(' · ')||'—'; if(aside>0)s+=` · <span style="color:var(--faint)">${fmt(aside)} set aside as noise/bulk</span>`;
+  return s;
+}
+// Pull the learned per-domain types once (confirmed + proposed) so the person can say 🏦 / 🔁 / 🎓.
+async function loadDomainTypes(){
+  if(DOMAINTYPES.size)return;
+  try{const[a,b]=await Promise.all([api('/domains?status=confirmed').catch(()=>null),api('/domains?status=proposed').catch(()=>null)]);
+    for(const r of [a,b]){const ds=(r&&r.data&&r.data.domains)||[]; for(const d of ds){const k=String(d.domain||'').toLowerCase(); if(!DOMAINTYPES.has(k)||d.status==='confirmed')DOMAINTYPES.set(k,{type:d.type,source:d.source,status:d.status});}}
+  }catch(e){/* domain types are an enrichment — fine without */}
+}
+// ── owner CORRECTION of "what they are to you" — the durable per-email override (mig 244) ──
+// The structural classifier proposes; the owner's verdict here beats it. Loaded on resolve, applied over
+// the streamed relationRole, and set inline from the person card (optimistic → POST /relations/:email).
+const RELOVERRIDES=new Map(); // email(lower) → owner-corrected relationRole
+const REL_OPTS=[['personal','Personal'],['customer','Customer'],['contact','Contact'],['vendor','Vendor'],['bulk','Bulk']];
+async function loadRelationOverrides(){
+  try{const r=await api('/relations'); RELOVERRIDES.clear();
+    for(const o of (r&&r.data&&r.data.overrides)||[]) RELOVERRIDES.set(String(o.email||'').toLowerCase(), o.relationRole);
+  }catch(e){/* overrides optional */}
+}
+function applyRelationOverrides(){
+  senders.forEach(p=>{const o=RELOVERRIDES.get(String(p.email||'').toLowerCase()); if(o){p.relationRole=o; p.relationOverridden=true;}});
+}
+async function setRelation(email,role){
+  const e=String(email||'').toLowerCase(); if(!e||!REL_OPTS.some(([k])=>k===role))return;
+  RELOVERRIDES.set(e,role); const p=senderByEmail.get(e); if(p){p.relationRole=role; p.relationOverridden=true;} // optimistic
+  renderPanel(); renderRecognition(); if(view==='cards')renderCards();
+  try{ await api(`/relations/${encodeURIComponent(e)}`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({relationRole:role})}); }
+  catch(err){/* the cockpit is a pilot surface — leave the optimistic state; a reload re-reads the truth */}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.relchip[data-rel]'); if(b)setRelation(b.dataset.email,b.dataset.rel);});
+// who's-who INSIDE a project — join the context's members with the senders map (what they are to you +
+// trust) and the comprehended threads' participants (the model's role + side). Sides come from the threads
+// that touch this context; absent a deep read we still show relationRole + trust, never a blank list.
+function participantIndex(){
+  const byEmail=new Map(), byName=new Map();
+  NEEDS.forEach(n=>(n.participants||[]).forEach(p=>{
+    const e=String(p.email||'').toLowerCase(), nm=String(p.name||'').toLowerCase();
+    if(e&&!byEmail.has(e))byEmail.set(e,{role:p.role,side:p.side});
+    if(nm&&!byName.has(nm))byName.set(nm,{role:p.role,side:p.side});
+  }));
+  return (email,name)=>byEmail.get(String(email||'').toLowerCase())||byName.get(String(name||'').toLowerCase())||null;
+}
+function ctxMemberLine(r){
+  return `<div class="mrow"><span class="d" style="background:${r.tr?cssv(r.tr.c):'var(--faint)'}"${r.tr?` title="${esc(r.tr.label)}"`:''}></span><span class="ln">${esc(r.name)}${r.role?` · <span style="color:var(--faint)">${esc(r.role)}</span>`:''}</span>${r.rel?`<span class="n2tag role" style="margin-left:auto;flex:0 0 auto">${esc(r.rel)}</span>`:r.org?`<span style="font:600 9.5px/1 var(--mono);color:var(--faint);margin-left:auto;flex:0 0 auto">${esc(r.org)}</span>`:''}</div>`;
+}
+function ctxRosterHTML(people){
+  if(!people||!people.length)return '<div class="muted">—</div>';
+  const pix=participantIndex();
+  const rows=people.map(p=>{const e=String(p.email||'').toLowerCase(), snd=senderByEmail.get(e), comp=pix(e,p.name);
+    return {name:p.name, role:comp&&comp.role, side:comp&&comp.side,
+      rel:snd&&RELATION[snd.relationRole]?RELATION[snd.relationRole].label:null, tr:snd?trustOf(snd):null,
+      org:(p.domain&&!PERSONAL_DOMAINS.has(p.domain))?orgLabel(p.domain):null};});
+  if(!rows.some(r=>r.side))return rows.map(ctxMemberLine).join('');
+  const g={you:[],counterparty:[],third_party:[]}; rows.forEach(r=>{(g[r.side]||g.third_party).push(r);});
+  return Object.entries(g).filter(([,a])=>a.length).map(([side,a])=>{const s=SIDE[side]||SIDE.third_party;
+    return `<div style="margin:0 0 9px"><div class="dtag" style="color:${cssv(s.c)};margin-bottom:5px">${esc(s.label)}</div>${a.map(ctxMemberLine).join('')}</div>`;}).join('');
+}
+
+// ── live state (everything is real, from the sweep + REST) ───────────────────
+let CTX=[], NEEDS=[], COLD=[];
+const senders=[], senderByEmail=new Map(), nodeIndex=[];
+const live={ shape:null, saved:null, project:null, bodies:0, money:null, ttfr:null, bodyDone:0, bodyTotal:0, totalSenders:0 };
+let found=0, ac=null, WIN='last 90 days';
+let sweepT0=null, timerInt=null; const stageT0={}; // elapsed timer + per-stage start stamps
+const NODE_CAP=44;
+const WINLABEL={'90d':'last 90 days','1y':'last year','all':'all time'};
+
+// ── geometry ─────────────────────────────────────────────────────────────────
+const YOU={x:380,y:235};
+const HUBS={ personal:{x:180,y:150,label:"Personal",c:"--pers"}, professional:{x:580,y:175,label:"Professional",c:"--prof"}, finance:{x:470,y:380,label:"Finance",c:"--fin"} };
+const hubCount={};
+function posFor(world){const h=HUBS[world];const i=(hubCount[world]=(hubCount[world]||0)+1);const ga=2.399963;const ang=i*ga;const rad=34+10*Math.sqrt(i);let x=h.x+rad*Math.cos(ang),y=h.y+rad*Math.sin(ang);return{x:Math.max(40,Math.min(720,x)),y:Math.max(34,Math.min(446,y))};}
+const wcol=w=>cssv(w==="personal"?"--pers":w==="finance"?"--fin":"--prof");
+const worldOf=p=>p.sensitivity==='financial'?'finance':p.bucket==='personal'?'personal':'professional';
+// Node GLYPH only — person / bulk-saas / org. NOT "bank": a financial-sensitivity sender (an invoice, a
+// receipt) is a vendor you pay, not a bank. The meaningful "who they are to you" is the relationRole below.
+const kindOf=p=>p.role==='person'?'person':p.bulk?'saas':'org';
+// What this sender is TO YOU, in plain words — the label that replaces the meaningless "professional · org".
+const relOf=p=>{const r=RELATION[p.relationRole]||RELATION.contact;return r.label;};
+const relSubOf=p=>{const r=RELATION[p.relationRole]||RELATION.contact;return r.sub;};
+const ctxWorld=k=>(k==='personal'||k==='household')?'personal':'professional';
+// Consumer mail providers — an address here is a person, not an org (so we don't render "Gmail" as a party).
+const PERSONAL_DOMAINS=new Set(['gmail.com','googlemail.com','outlook.com','hotmail.com','live.com','yahoo.com','yahoo.fr','icloud.com','me.com','proton.me','protonmail.com','gmx.com','gmx.de','aol.com','free.fr','orange.fr','laposte.net','wanadoo.fr']);
+// The registrable label of a domain, title-cased (mail.acme.com → "Acme") — mirrors backend mail.domainLabel.
+const orgLabel=d=>{const p=String(d||'').split('.').filter(Boolean);if(!p.length)return d;const sld=p.length>=2?p[p.length-2]:p[0];return sld.charAt(0).toUpperCase()+sld.slice(1);};
+// The aligned participants a context carries (name+email+domain). `people` is the canonical shape every
+// producer now writes; legacy rows (emails only) fall back to email-as-name — never a guessed name↔email
+// alignment (members/emails were deduped independently, so pairing them by index mislabels people).
+function ctxPeople(disc){disc=disc||{};
+  if(Array.isArray(disc.people)&&disc.people.length)return disc.people;
+  return (disc.emails||[]).map(e=>({name:e,email:e,domain:(String(e).split('@')[1]||'').toLowerCase()}));}
+const ctxOrgs=people=>[...new Set((people||[]).map(p=>p.domain).filter(d=>d&&!PERSONAL_DOMAINS.has(d)))];
+
+// ── static render ────────────────────────────────────────────────────────────
+function renderStages(){
+  $("#stages").innerHTML=STAGES.map(s=>`
+   <div class="stage idle ${s.status==='planned'?'planned-skip':''}" id="st-${s.id}">
+     <div class="srow" data-id="${s.id}"><div class="ico"><span>${s.num}</span></div>
+       <div class="tx"><div class="nm">${s.n} <span class="st ${s.status}">${s.status}</span><span class="dur" id="du-${s.id}"></span><span class="chev">▶</span></div>
+         <div class="ct" id="ct-${s.id}">${s.note}</div><div class="cbar" id="cb-${s.id}" hidden><i></i></div></div></div>
+     <div class="sresult" id="sr-${s.id}" hidden></div></div>`).join("");
+  $("#stages").querySelectorAll(".srow").forEach(r=>r.onclick=()=>toggleStage(r.dataset.id));
+}
+const COUNTERS=[["messages","messages",0],["threads","threads",0],["senders","senders",1],["contexts","contexts",1],["facts","name-facts",0],["bodies","bodies read",0]];
+function renderCounters(){$("#counters").innerHTML=COUNTERS.map(([k,l,b])=>`<div class="cm"><div class="v ${b?'brand':''}" id="cv-${k}">0</div><div class="k">${l}</div></div>`).join("");}
+function setCounter(k,v){const e=$("#cv-"+k);if(e)e.textContent=(typeof v==='number'?v.toLocaleString():v);}
+function drawYouAndHubs(){
+  const gy=$("#gYou");gy.innerHTML="";
+  const g=el("g",{class:"node"});g.appendChild(el("circle",{cx:YOU.x,cy:YOU.y,r:17,fill:"url(#gYou)",filter:"url(#glow)"}));
+  const tl=el("text",{x:YOU.x,y:YOU.y+4,"text-anchor":"middle",class:"you-label"});tl.textContent="YOU";g.appendChild(tl);gy.appendChild(g);
+  const gh=$("#gHubs");gh.innerHTML="";
+  for(const k in HUBS){const h=HUBS[k];const gg=el("g",{class:"node"});
+    gg.appendChild(el("line",{x1:YOU.x,y1:YOU.y,x2:h.x,y2:h.y,stroke:cssv(h.c),"stroke-width":2,"stroke-opacity":.35}));
+    gg.appendChild(el("circle",{cx:h.x,cy:h.y,r:8,fill:cssv(h.c),filter:"url(#glow)"}));
+    const t=el("text",{x:h.x,y:h.y-14,"text-anchor":"middle",class:"ring-label"});t.textContent=h.label;gg.appendChild(t);gh.appendChild(gg);}
+}
+
+// ── graph assembly from REAL senders ─────────────────────────────────────────
+function addNode(p){
+  const world=worldOf(p), kind=kindOf(p), col=wcol(world), pos=posFor(world), i=nodeIndex.length, h=HUBS[world];
+  nodeIndex.push({world,...pos,name:p.name||p.email,col,kind,profile:p});
+  $("#gEdges").appendChild(el("line",{class:"edge","data-world":world,x1:h.x,y1:h.y,x2:pos.x,y2:pos.y,stroke:col,"stroke-width":1.2,"stroke-opacity":.28}));
+  const g=el("g",{class:"node","data-i":i,"data-world":world});
+  const bump=Math.max(0,Math.min(3,((Number(p.priority)||0)-40)/45)); // bigger node = matters more to you
+  const r=(kind==='bank'?6.5:kind==='person'?5.5:5)+bump;
+  const c=el("circle",{cx:pos.x,cy:pos.y,r,fill:col});
+  if(kind==='person')c.setAttribute("filter","url(#glow)");
+  if(kind==='saas'){c.setAttribute("fill","none");c.setAttribute("stroke",col);c.setAttribute("stroke-width",2);}
+  g.appendChild(c);
+  // Native hover tooltip — answers "who is this dot?" live, while the map is still assembling.
+  const tr=trustOf(p);const ttl=el("title");ttl.textContent=`${p.name||p.email} · ${relOf(p)} · ${tr.label}`;g.appendChild(ttl);
+  const nm=p.name||p.email;
+  if(i<16){const t=el("text",{x:pos.x,y:pos.y-9-bump,"text-anchor":"middle",class:"nlabel"});t.textContent=nm.length>16?nm.slice(0,15)+"…":nm;g.appendChild(t);}
+  $("#gNodes").appendChild(g);
+  addTick(nm,world,kind,col,p);
+}
+function ingestSenders(list){
+  const sorted=[...list].sort((a,b)=>b.priority-a.priority);
+  for(const p of sorted){ if(nodeIndex.length>=NODE_CAP) break;
+    const key=(p.email||'').toLowerCase(); if(!key||p.noise||senderByEmail.has(key)) continue;
+    senderByEmail.set(key,p); senders.push(p); addNode(p); }
+  refreshOpen();
+}
+function drawHulls(){
+  $("#gHulls").innerHTML="";
+  for(const w of ['personal','professional','finance']){
+    const m=nodeIndex.filter(n=>n.world===w); if(m.length<2) continue;
+    const cx=m.reduce((a,n)=>a+n.x,0)/m.length, cy=m.reduce((a,n)=>a+n.y,0)/m.length;
+    let rr=0; m.forEach(n=>rr=Math.max(rr,Math.hypot(n.x-cx,n.y-cy))); rr+=16;
+    $("#gHulls").appendChild(el("circle",{class:"hull",cx,cy,r:rr,fill:cssv(HUBS[w].c),"fill-opacity":.06,stroke:cssv(HUBS[w].c),"stroke-opacity":.5,"stroke-width":1.4,"stroke-dasharray":"3 4"}));
+  }
+}
+const initials=n=>n.split(/\s+/).slice(0,2).map(w=>w[0]||'').join("").toUpperCase()||'·';
+function addTick(name,world,kind,col,p){
+  const rel=p?relOf(p):'', sub=p?relSubOf(p):'', tr=p?trustOf(p):null;
+  const d=document.createElement("div");d.className="tick";d.style.setProperty("--tc",col);
+  d.innerHTML=`<span class="av" style="background:${col}">${esc(initials(name))}</span><span class="tn"><div class="tnm">${esc(name)}</div><div class="tmeta">${esc(rel||kind)}${sub?` · ${esc(sub)}`:''}${tr?` · <span style="color:${cssv(tr.c)}">${tr.ic} ${esc(tr.label.toLowerCase())}</span>`:''}</div></span><span class="tkind">${esc(rel||kind)}</span>`;
+  $("#ticker").prepend(d); while($("#ticker").children.length>9) $("#ticker").lastChild.remove();
+  found++; $("#tcount").textContent=found+" found";
+}
+
+// ── stages + scene ───────────────────────────────────────────────────────────
+function setStage(id,state){const e=$("#st-"+id);if(!e)return;
+  if(state==='run'&&!stageT0[id])stageT0[id]=performance.now();
+  if(state==='done'&&stageT0[id]){const d=$("#du-"+id);if(d&&!d.textContent){const ms=performance.now()-stageT0[id];d.textContent=ms>=1000?(ms/1000).toFixed(1)+'s':Math.round(ms)+'ms';}}
+  e.classList.remove("idle","run","done");e.classList.add(state);setProgress();refreshOpen();}
+function setScene(t,s){$("#sceneTitle").textContent=t;if(s!=null)$("#sceneSub").textContent=s;}
+// ── live-feedback helpers: elapsed timer · overall progress · in-place stage caption + bar ──
+function fmtElapsed(){if(sweepT0==null)return '0:00';const s=Math.max(0,Math.round((performance.now()-sweepT0)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function startTimer(){sweepT0=performance.now();clearInterval(timerInt);const c=$("#clock");c.classList.add('live');c.textContent='0:00';timerInt=setInterval(()=>{$("#clock").textContent=fmtElapsed();},250);}
+function stopTimer(label){clearInterval(timerInt);timerInt=null;const c=$("#clock");c.classList.remove('live');c.textContent=(label?label+' · ':'')+(sweepT0!=null?fmtElapsed():'idle');}
+// Update a stage's caption in place (so live numbers show WITHOUT expanding it); frac (0..1) drives its mini-bar.
+function liveCaption(id,text,frac){const c=$("#ct-"+id);if(c)c.textContent=text;const bar=$("#cb-"+id);if(bar){if(frac==null){bar.hidden=true;}else{bar.hidden=false;bar.firstElementChild.style.width=Math.min(100,Math.round(frac*100))+'%';}}}
+function setProgress(){const prog=$("#prog");if(!prog)return;const total=STAGES.length;let done=0,running=null;
+  STAGES.forEach(s=>{const e=$("#st-"+s.id);if(!e)return;if(e.classList.contains('done'))done++;else if(e.classList.contains('run')&&!running)running=s;});
+  // smooth motion: the body-read stage has a REAL ratio (done/total); other running stages get a nominal 35%.
+  let frac=0;if(running)frac=(running.id==='comprehend'&&live.bodyTotal)?(live.bodyDone/live.bodyTotal):.35;
+  const pct=Math.min(100,Math.round(((done+frac)/total)*100));
+  const pb=$("#pbar");if(pb)pb.style.width=pct+'%';
+  const pl=$("#plabel");if(pl)pl.textContent=running?running.n:(done>=total?'Complete':'Idle');
+  const pc=$("#pcount");if(pc)pc.textContent=`step ${Math.min(total,done+(running?1:0))}/${total} · ${pct}%`;}
+function toggleStage(id){const st=$("#st-"+id),b=$("#sr-"+id);if(st.classList.contains("open")){st.classList.remove("open");b.hidden=true;return;}st.classList.add("open");b.innerHTML=stageResult(id);b.hidden=false;}
+function refreshOpen(){document.querySelectorAll(".stage.open").forEach(st=>{const id=st.id.slice(3);const b=$("#sr-"+id);if(b)b.innerHTML=stageResult(id);});}
+const rows=a=>a.map(([k,v])=>`<div class="rr"><span class="rk">${esc(k)}</span><span class="rv">${esc(v)}</span></div>`).join("");
+const li=(c,n,m)=>`<div class="li"><span class="d" style="background:${c}"></span><span class="ln">${esc(n)}</span><span class="lm">${esc(m)}</span></div>`;
+const planned=t=>`<div class="planned-note">⚑ ${t}</div>`;
+function stageResult(id){
+  if(id==="ingest"){const s=live.shape;return s?rows([["messages",fmt(s.messages)],["threads",fmt(s.threads)],["fetched · headers",fmt(s.fetched)],...(live.ttfr!=null?[["first result",(live.ttfr/1000).toFixed(1)+'s']]:[]),["bodies read",String(live.bodies||0)],["window",WIN]]):'<div class="planned-note">waiting for the sweep…</div>';}
+  if(id==="verify"){if(!nodeIndex.length)return '<div class="planned-note">verifying origins…</div>';const d={};nodeIndex.forEach(n=>{const t=(n.profile&&n.profile.trust)||'unverified';d[t]=(d[t]||0)+1;});const order=[['verified-sender','--brand-ink'],['known','--brand-ink'],['unverified','--dim'],['suspected-spoof','--warn']];return order.filter(([t])=>d[t]).map(([t,c])=>li(cssv(c),t,String(d[t])+' senders')).join("")+rows([["from","DKIM/SPF/DMARC · Authentication-Results"],["resolves on","the DKIM d= identity, not the spoofable From"]]);}
+  if(id==="classify"){if(!nodeIndex.length)return '<div class="planned-note">classifying…</div>';return nodeIndex.slice(0,14).map(n=>li(wcol(n.world),n.name,`${n.profile.relationRole||n.profile.role} · ${n.profile.bucket} · ${n.profile.language||'und'}`)).join("")+rows([["shown / known",`${nodeIndex.length} / ${senderByEmail.size}`]]);}
+  if(id==="resolve"){const m=senders.filter(p=>(p.emails?.length||1)>1);return m.length?m.slice(0,8).map(p=>li(wcol(worldOf(p)),p.name||p.email,(p.emails.length)+" addresses")).join("")+rows([["people merged",String(m.length)]]):'<div class="planned-note">exact-name (global) + Jaro-Winkler fuzzy merge (≥0.92, domain-corroborated → no namesake over-merge) + DKIM-keyed: a suspected-spoof sender is isolated, never fused into the real entity its From claims.</div>';}
+  if(id==="lang"){if(!nodeIndex.length)return '<div class="planned-note">detecting…</div>';const dist={};nodeIndex.forEach(n=>{const l=n.profile.language||'und';dist[l]=(dist[l]||0)+1;});return Object.entries(dist).sort((a,b)=>b[1]-a[1]).map(([l,n])=>li(cssv('--brand-ink'),l,String(n)+' senders')).join("")+planned("detected over subjects, no sidecar (pure TS). Cross-language MEANING normalization — facture = Rechnung = invoice — still planned.");}
+  if(id==="contexts"){const topics=r=>{const sig=r&&((r.discovery&&r.discovery.signature)||r.signature);const t=(sig&&sig.topics)||r&&r.topics||[];return t.length?" · "+t.slice(0,3).join(", "):"";};return CTX.length?CTX.map(c=>li(cssv(HUBS[c[1]].c),c[0],c[1]+" · "+((c[3]&&c[3].status)||'proposed')+topics(c[3]))).join("")+rows([["clustered by","who-with + shared topic (TF-IDF bridge)"],["named by","DeepSeek — your words"]]):'<div class="planned-note">topic clusters appear after the sweep persists. Content similarity (TF-IDF over subjects) links people on the same project even when they never shared a thread; “✨ Name my contexts” names them in your words.</div>';}
+  if(id==="comprehend"){const n=live.comprehended;return n!=null?rows([["threads read",String(n)],["when","during the sweep (from the bodies the deep-read already read) + on-demand"],["body","DISTILLED first — quoted history · signatures · disclaimers · HTML stripped (work with the signal, not 8k of noise)"],["how","DeepSeek · the distilled few"],["extracts","matter · money · deadline · whose-move · commitments · named entities"],["projected","facts land on the counterpart entity → flow through project()"],["cached","never re-read"]]):'<div class="planned-note">the frontier tier — the sweep distills each top thread’s body to its signal (no quoted history / signature / HTML), then comprehends it (from the bodies it already read, no second fetch). You can also hit “✨ Comprehend” in Needs-you to read your live threads on demand.</div>';}
+  if(id==="graph"){const s=live.saved;return (s?rows([["entities",String(s.entities??0)],["name-facts",String(s.facts??0)],["relation-roles",String(s.relations??0)],["co-participant links",String(s.links??0)],["comprehension facts","money · deadline · commitments · mentions"],["store","Postgres · FORCE-RLS"]]):'<div class="planned-note">persisting…</div>')+`<button class="abtn" style="width:100%;margin-top:9px" onclick="reviewFacts()">⚖︎ Review proposed facts — confirm / dismiss</button><div id="factsReview" style="margin-top:7px"></div>`;}
+  if(id==="project"){const v=live.project;return v?rows([["contexts in reach",String((v.contexts||[]).length)],["entities visible",String(v.counts?.entities??0)],["edges",String(v.counts?.edges??0)],["knowledge",String(v.counts?.knowledge??0)],["sensitivity ceiling",(v.scope&&v.scope.sensitivityCeiling)||'financial']]):'<div class="planned-note">projecting…</div>';}
+  if(id==="needs")return NEEDS.length?NEEDS.map(n=>li(cssv("--warn"),n.title,needSub(n))).join(""):'<div class="planned-note">structural until you “✨ Comprehend” — then ranked by what each thread is ABOUT, with fresh model summaries.</div>';
+  return "";
+}
+
+// ── resolved map: tabs + openable detail (REAL data) ─────────────────────────
+const needSub=n=>[n.idle,n.amount,n.due].filter(x=>x&&x!=="—").join(" · ")||n.role;
+let activeTab="needs", panel=null, worldF="all";
+const TABLABEL={needs:"Needs you",people:"People",contexts:"Contexts",cold:"Gone cold"};
+function renderResultTabs(){
+  const tabs=[["needs","Needs you",NEEDS.length],["people","People",nodeIndex.length],["contexts","Contexts",CTX.length],["cold","Gone cold",COLD.length]];
+  $("#rpTabs").innerHTML=tabs.map(([t,l,n])=>`<button data-t="${t}" aria-pressed="${activeTab===t}">${l}<span class="b">${n}</span></button>`).join("");
+  $("#rpTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{activeTab=b.dataset.t;panel=null;clearSel();renderResultTabs();renderPanel();});
+}
+const backBtn=()=>`<button class="dback">← back to ${TABLABEL[activeTab]}</button>`;
+const threadRow=t=>`<div class="trow"><span class="tfrom ${t.from==='you'?'you':'them'}">${t.from==='you'?'You':'Them'}</span><span class="ts">“${esc(t.s)}”</span><span class="td">${esc(t.d)}</span></div>`;
+function renderPanel(){
+  const b=$("#tabBody"); if(!panel){clearSel();renderList(b);return;}
+  let html="";
+  if(panel.kind==="node"){html=nodeDetailHTML(panel.i);highlightNode(panel.i);}
+  else if(panel.kind==="need"){html=needDetailHTML(panel.i);highlightName(NEEDS[panel.i].whoEmail||NEEDS[panel.i].who);}
+  else if(panel.kind==="ctx"){html=ctxDetailHTML(panel.i);highlightWorld(CTX[panel.i][1]);}
+  else if(panel.kind==="cold"){html=coldDetailHTML(panel.i);highlightName(COLD[panel.i].who);}
+  b.innerHTML=html;
+  const bk=b.querySelector(".dback");if(bk)bk.onclick=()=>{panel=null;clearSel();renderPanel();};
+  const cf=b.querySelector("[data-confirm]");if(cf)cf.onclick=async()=>{const id=cf.dataset.confirm;if(!id)return;cf.textContent="Confirming…";try{await api(`/contexts/${encodeURIComponent(id)}`,{method:"PATCH",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({status:"active"})});await loadResolved();panel=null;renderPanel();}catch(e){cf.textContent="Failed";}};
+}
+function renderList(b){
+  if(activeTab==="needs"){
+    const btn=`<button class="abtn" id="comprehendBtn" style="width:100%;margin-bottom:11px">↻ Re-read my top threads</button>`;
+    const rows=NEEDS.length?NEEDS.map((n,i)=>{const ctx=contextForNeed(n),role=relationForNeed(n);return `<div class="need2" data-k="need" data-i="${i}">
+      <div class="n2h"><span class="n2px">#${n.n}</span><span class="n2who">${n.comprehended?'✨ ':''}${esc(n.who)}</span>${n.amount&&n.amount!=='—'?`<span class="n2amt">${esc(n.amount)}</span>`:''}</div>
+      ${ctx||role?`<div class="n2meta" style="margin-top:6px">${ctx?`<span class="n2tag proj">▸ ${esc(ctx)}</span>`:''}${role?`<span class="n2tag role">${esc(role)}</span>`:''}</div>`:''}
+      <div class="n2sum">${esc(String(n.why||'').slice(0,200))}</div>
+      <div class="n2meta">${n.due&&n.due!=='—'?`<span class="n2tag due">due ${esc(n.due)}</span>`:''}<span class="n2tag">${esc(n.idle)}</span>${n.matter?`<span class="n2tag move">${esc(String(n.matter).slice(0,42))}</span>`:''}</div></div>`;}).join(""):'<div class="muted">No threads need you right now.</div>';
+    b.innerHTML=rows+btn;
+    const cb=b.querySelector('#comprehendBtn'); if(cb) cb.onclick=loadLiveNeedsYou;
+  }
+  else if(activeTab==="contexts"){
+    const btn=`<button class="abtn primary" id="nameBtn" style="width:100%;margin-bottom:11px">✨ Name my contexts with DeepSeek</button>`;
+    const rows=CTX.length?CTX.map((c,i)=>{const cnt=nodeIndex.filter(x=>x.world===c[1]).length;return `<div class="orow" data-k="ctx" data-i="${i}"><span class="cdot" style="background:${cssv(HUBS[c[1]].c)}"></span><span class="nb"><div class="nt">${esc(c[0])}</div><div class="nd">${c[1]} · ${((c[3]&&c[3].status)||'proposed')} · ${cnt} on map</div></span><span class="chev2">›</span></div>`;}).join(""):'<div class="muted">No contexts yet — run the sweep.</div>';
+    b.innerHTML=btn+rows;
+    const nb=b.querySelector('#nameBtn'); if(nb) nb.onclick=nameMyContexts;
+  }
+  else if(activeTab==="people"){
+    const ranked=nodeIndex.map((nd,i)=>({i,p:nd.profile,world:nd.world})).sort((a,b)=>(Number(b.p.priority)||0)-(Number(a.p.priority)||0));
+    b.innerHTML=ranked.length?`<div class="muted" style="padding:0 0 8px">Everyone the scan resolved — who they are to you, whether they’re really them, and if they need you. ${censusHTML()}.</div>`+ranked.map(({i,p,world})=>{
+      const rr=RELATION[p.relationRole]||RELATION.contact, tr=trustOf(p), kd=kindLabel(p), col=cssv(HUBS[world].c);
+      return `<div class="orow" data-k="node" data-i="${i}"><span class="cdot" style="background:${col}"></span><span class="nb"><div class="nt">${kd.ic} ${esc(p.name||p.email)}</div><div class="nd">${esc(rr.label)} · <span style="color:${cssv(tr.c)}">${tr.ic} ${esc(tr.label.toLowerCase())}</span> · ${rr.judgment?'needs you':'can run'}</div></span><span class="npx" style="color:${rr.judgment?'var(--brand-ink)':'var(--faint)'};background:none;border:0">${rr.judgment?'●':'▢'}</span><span class="chev2">›</span></div>`;
+    }).join(""):'<div class="muted">No people yet — run the sweep.</div>';
+  }
+  else b.innerHTML=COLD.length?`<div class="muted" style="padding:0 0 8px">Waiting on them — the ball left your court and went quiet.</div>`+COLD.map((c,i)=>`<div class="orow cold-row" data-k="cold" data-i="${i}"><span class="cx">●</span><span class="nb"><div class="nt">${esc(c.who)} — ${esc(c.what)}</div><div class="nd">${esc(c.idle)}</div></span><span class="chev2">›</span></div>`).join(""):'<div class="muted">Nothing waiting.</div>';
+  b.querySelectorAll(".orow,.need2").forEach(r=>r.onclick=()=>{panel={kind:r.dataset.k,i:+r.dataset.i};renderPanel();});
+}
+const ACTLABEL={reply:'Draft a reply',schedule:'Propose a time',pay:'Prepare a payment',escalate:'Escalate'};
+function needDetailHTML(i){const n=NEEDS[i];
+  const moneyLine=n.amount&&n.amount!=='—'?`${n.amount}${n.moneyDir?` · ${n.moneyDir}`:''}${n.moneyWhat?` · ${n.moneyWhat}`:''}`:'—';
+  return `<div class="detail">${backBtn()}<div class="dtag">#${n.n} · needs you${n.comprehended?' · ✨ comprehended':''}${n.whoseMove&&n.whoseMove!=='none'?` · ${n.whoseMove==='you'?'your move':'their move'}`:''}</div><div class="dname">${esc(n.title)}</div>
+   <div class="dgrid"><div class="dg"><span class="gk">Counterpart</span><span class="gv">${esc(n.who)}${n.counterpartRole?` · ${esc(n.counterpartRole)}`:''}</span></div><div class="dg"><span class="gk">Money</span><span class="gv">${esc(moneyLine)}</span></div><div class="dg"><span class="gk">Due</span><span class="gv">${esc(n.due||'—')}</span></div><div class="dg"><span class="gk">Idle</span><span class="gv">${esc(n.idle)}</span></div></div>
+   <h4>${n.comprehended?'Summary · written fresh by the model':'Why it needs you'}</h4><p class="dp">${esc(n.why)}</p>
+   ${n.matter?`<h4>What it's about</h4><p class="dp">${esc(n.matter)}</p>`:''}
+   ${n.participants&&n.participants.length?`<h4>Who's who</h4>${rosterHTML(n.participants)}`:''}
+   ${n.deadlines&&n.deadlines.length?`<h4>Deadlines</h4>${n.deadlines.map(d=>`<div class="mrow"><span class="d" style="background:var(--warn)"></span><span class="ln">${esc(d.what||'deadline')}</span><span style="font:600 9.5px/1 var(--mono);color:var(--warn);margin-left:auto;flex:0 0 auto">${esc(d.date||'')}</span></div>`).join('')}`:''}
+   ${n.commitments&&n.commitments.length?`<h4>Commitments</h4>${n.commitments.map(c=>`<div class="mrow"><span class="d" style="background:var(--brand)"></span><span class="ln">${esc((c.who?c.who+': ':'')+(c.what||''))}</span>${c.due?`<span style="font:600 9.5px/1 var(--mono);color:var(--faint);margin-left:auto;flex:0 0 auto">${esc(c.due)}</span>`:''}</div>`).join('')}`:''}
+   ${n.openQuestions&&n.openQuestions.length?`<h4>Open questions</h4>${n.openQuestions.map(q=>`<p class="dp" style="margin:3px 0">• ${esc(q)}</p>`).join('')}`:''}
+   ${n.evidence&&n.evidence.length?`<h4>Why we believe this · cited from the thread</h4>${n.evidence.slice(0,6).map(e=>`<div class="trow"><span class="ts">${esc(e.fact)}</span><span class="td">${esc(e.fromMessage||'')}</span></div>`).join('')}`:''}
+   <h4>The thread</h4>${n.thread.map(threadRow).join('')}
+   <h4>Proposed action · agent drafts, you approve</h4><div class="draft"><div class="dh">✍ ${esc((n.nextAction&&n.nextAction.kind&&ACTLABEL[n.nextAction.kind])||'Draft a reply')}</div>${n.nextAction&&n.nextAction.draft?`<pre class="db">${esc(n.nextAction.draft)}</pre>`:''}<div class="dactions"><button class="abtn primary">Draft reply</button><button class="abtn ghost">Snooze</button></div><div class="gatehint">🔒 Nothing sends until you approve (the gate holds agent outbound).</div></div></div>`;
+}
+function ctxDetailHTML(i){const c=CTX[i],world=c[1],raw=c[3]||{},col=cssv(HUBS[world].c);
+  const disc=raw.discovery||{};
+  const sig=disc.signature||raw.signature||{};
+  const topics=(sig.topics||[]).slice(0,4);
+  // The aligned people (name + email + domain), owner already excluded server-side. The card's real inside.
+  const people=ctxPeople(disc);
+  const orgs=ctxOrgs(people); // the distinct organizations in the matter — the who's-on-whose-side spine
+  const summary=disc.summary; // the model's "what it is + who's who" sentence
+  return `<div class="detail">${backBtn()}
+   <div class="dtag" style="color:${col}">${world} · ${raw.status||'proposed'}${raw.confidence!=null?` · conf ${Number(raw.confidence).toFixed(2)}`:''}</div>
+   <div class="dname">${esc(c[0])}</div>
+   ${summary?`<p class="dp" style="margin-top:9px;line-height:1.5">${esc(summary)}</p>`:''}
+   ${topics.length?`<div class="n2meta" style="margin-top:9px">${topics.map(t=>`<span class="n2tag move">${esc(t)}</span>`).join('')}</div>`:''}
+   ${orgs.length?`<h4>Organizations (${orgs.length})</h4><p class="dp">${orgs.map(d=>esc(orgLabel(d))).join(' · ')}</p>`:''}
+   <h4>Who's who (${people.length})</h4>${ctxRosterHTML(people)}
+   ${people.some(p=>participantIndex()(p.email,p.name))?'':'<p class="muted" style="margin-top:10px;line-height:1.5">Sides & the model’s per-person roles fill in once the threads in this project are comprehended (hit ✨ Comprehend in Needs-you). Trust + what-they-are-to-you above are structural — already known.</p>'}
+   <h4>Is this one thing?</h4><div class="dactions">${raw.status==='active'?'<span class="muted">Confirmed.</span>':`<button class="abtn primary" data-confirm="${esc(raw.id||'')}">Yes — keep it</button>`}<button class="abtn ghost">Not a thing</button></div></div>`;
+}
+function coldDetailHTML(i){const c=COLD[i];
+  return `<div class="detail">${backBtn()}<div class="dtag" style="color:var(--bug)">waiting · ${esc(c.idle)}</div><div class="dname">${esc(c.who)}</div>
+   <div class="dgrid"><div class="dg"><span class="gk">From</span><span class="gv">${esc(c.role)}</span></div><div class="dg"><span class="gk">Idle</span><span class="gv">${esc(c.idle)}</span></div></div>
+   <h4>What slipped</h4><p class="dp">${esc(c.what)}. ${esc(c.why)}</p>
+   <h4>Last message</h4>${threadRow(c.last)}
+   <h4>Revive or drop</h4><div class="dactions"><button class="abtn primary">Draft a re-engage</button><button class="abtn ghost">Let it go</button></div></div>`;
+}
+function nodeDetailHTML(i){const n=nodeIndex[i],p=n.profile,col=cssv(HUBS[n.world].c),r=RELATION[p.relationRole]||RELATION.contact;
+  const emails=(p.emails&&p.emails.length?p.emails:[p.email]); const tr=trustOf(p); const kd=kindLabel(p);
+  return `<div class="detail">${backBtn()}<div class="dname">${esc(p.name||p.email)}</div>
+   <div style="margin-top:7px"><span class="drole" style="background:${col}22;color:${col};border:1px solid ${col}66"><b>${r.label}</b> · ${r.sub}</span><span class="chip2 ${r.judgment?'chip-you':'chip-run'}" style="margin-left:6px">${r.judgment?'needs you':'can run'}</span> <span class="chip2" style="margin-left:4px;color:var(--faint);border-color:var(--line)">proposed</span></div>
+   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+     <span class="chip2" style="color:${cssv(tr.c)};border-color:${cssv(tr.c)}66" title="${esc(tr.tip)}">${tr.ic} ${esc(tr.label)}</span>
+     <span class="chip2" style="color:var(--dim);border-color:var(--line)">${kd.ic} ${esc(kd.label)}</span></div>
+   <h4>What are they to you? <span style="font-weight:400;color:var(--faint);text-transform:none;letter-spacing:0">${p.relationOverridden?'✓ you set this':'proposed — click to correct, it sticks'}</span></h4>
+   <div style="display:flex;gap:5px;flex-wrap:wrap">${REL_OPTS.map(([k,lbl])=>`<button class="relchip${k===p.relationRole?' on':''}" data-rel="${k}" data-email="${esc(p.email||'')}">${esc(lbl)}</button>`).join('')}</div>
+   <h4>Why they ${r.judgment?'need you':'can run'}</h4><p class="dp">${esc(priorityReason(p))}.</p>
+   <h4>Identity</h4><div class="dgrid"><div class="dg"><span class="gk">Domain</span><span class="gv">${esc(p.domain||'—')}</span></div><div class="dg"><span class="gk">World</span><span class="gv">${n.world}</span></div><div class="dg"><span class="gk">Language</span><span class="gv">${esc(p.language||'und')}</span></div><div class="dg"><span class="gk">Sensitivity</span><span class="gv">${p.sensitivity}</span></div></div>
+   <h4>Standing</h4><div class="dgrid"><div class="dg"><span class="gk">Inbound</span><span class="gv">${p.inbound}</span></div><div class="dg"><span class="gk">Outbound</span><span class="gv">${p.outbound}</span></div><div class="dg"><span class="gk">Replied</span><span class="gv">${p.replied?'yes':'no'}</span></div><div class="dg"><span class="gk">Priority</span><span class="gv">${Number(p.priority||0).toFixed(0)}</span></div></div>
+   <h4>Addresses</h4>${emails.map(e=>`<div class="trow"><span class="ts">${esc(e)}</span><span class="td"></span></div>`).join('')}</div>`;
+}
+function highlightNode(i){$("#scene").classList.add("sel-on");document.querySelectorAll("#gNodes .node[data-i]").forEach(n=>n.classList.toggle("sel",+n.dataset.i===i));}
+function highlightName(key){const k=String(key||'').toLowerCase();const idx=nodeIndex.findIndex(n=>(n.name||'').toLowerCase()===k||(n.profile&&(n.profile.email||'').toLowerCase()===k));if(idx>=0)highlightNode(idx);else clearSel();}
+function highlightWorld(w){$("#scene").classList.add("sel-on");document.querySelectorAll("#gNodes .node[data-world]").forEach(n=>n.classList.toggle("sel",n.dataset.world===w));}
+function clearSel(){$("#scene").classList.remove("sel-on");document.querySelectorAll("#gNodes .node.sel").forEach(n=>n.classList.remove("sel"));}
+function selectNode(i){panel={kind:"node",i};renderPanel();}
+function setWorldFilter(w){worldF=w;const vis=wd=>w==="all"||(w==="personal"?wd==="personal":wd!=="personal");
+  document.querySelectorAll("#gNodes .node[data-world]").forEach(n=>n.setAttribute("data-hide",vis(n.dataset.world)?"0":"1"));
+  document.querySelectorAll("#gEdges .edge[data-world]").forEach(e=>e.setAttribute("data-hide",vis(e.dataset.world)?"0":"1"));}
+
+// ── map mappers (ThreadIntent → need / cold) ─────────────────────────────────
+function needFromIntent(ti,k){
+  const who=ti.counterpartName||ti.counterpartEmail||'(unknown)';
+  return {n:String(k+1), title:`${who} — ${ti.subject||'(no subject)'}`, who, whoEmail:ti.counterpartEmail,
+    role:ti.fromHuman?'a person':'automated', idle:`${ti.idleDays}d idle`, priority:Number(ti.priority||0).toFixed(1), amount:'—', due:'—',
+    why:`The ball is in your court (${ti.direction}). ${ti.messageCount} message${ti.messageCount===1?'':'s'}, quiet for ${ti.idleDays} days.${ti.act?` Act: ${ti.act}.`:''}${ti.state?` State: ${ti.state}.`:''}`,
+    thread:[{from: ti.ballInCourt==='you'?'them':'you', s: ti.subject||'(thread)', d:`${ti.idleDays}d ago`}]};
+}
+function coldFromIntent(ti){
+  const who=ti.counterpartName||ti.counterpartEmail||'(unknown)';
+  return {who, what:`waiting on their reply`, idle:`${ti.idleDays}d`, role:ti.fromHuman?'a person':'automated',
+    why:`You replied; the ball is on them and it's been quiet for ${ti.idleDays} days.`, last:{from:'you', s: ti.subject||'(thread)', d:`${ti.idleDays}d ago`}};
+}
+// P3 — self-naming: POST /contexts/name → DeepSeek names the proposed contexts in the person's words.
+// Step 9 — the owner blesses/rejects the engine's PROPOSED facts (proposed → confirmed | dismissed).
+const fbtn=(id,act,kind)=>`<button class="fbtn" data-id="${id}" data-act="${act}" data-kind="${kind}" title="${act}" style="border:1px solid ${act==='confirm'?'#1c5':'#a44'}">${act==='confirm'?'✓':'✗'}</button>`;
+const frow=(id,kind,label)=>`<div class="frow" data-row="${kind}:${id}" style="display:flex;align-items:center;gap:6px;padding:4px 2px;border-top:1px solid var(--line2)"><span style="flex:1;min-width:0;font-size:11px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(label)}</span>${fbtn(id,'confirm',kind)}${fbtn(id,'dismiss',kind)}</div>`;
+async function reviewFacts(){
+  const host=$("#factsReview"); if(!host) return;
+  host.innerHTML='<div class="muted" style="padding:6px 2px">Loading proposed facts + domain types…</div>';
+  try{
+    const [fr,dr]=await Promise.all([api('/facts?status=proposed&limit=40').catch(()=>null),api('/domains?status=proposed').catch(()=>null)]);
+    const facts=(fr&&fr.data&&fr.data.facts)||[]; const domains=(dr&&dr.data&&dr.data.domains)||[];
+    if(!facts.length&&!domains.length){host.innerHTML='<div class="muted" style="padding:6px 2px">Nothing to review yet — proposed facts + domain types appear after a sweep.</div>';return;}
+    let html='';
+    if(facts.length) html+='<div class="muted" style="font-size:10px;padding:5px 2px 1px">FACTS</div>'+facts.map(f=>frow(f.id,'facts',factLabel(f))).join("");
+    if(domains.length) html+='<div class="muted" style="font-size:10px;padding:7px 2px 1px">DOMAIN TYPES (learned lexicon)</div>'+domains.map(d=>frow(d.domain,'domains',`${d.domain} · ${d.type} (${d.source})`)).join("");
+    host.innerHTML=html;
+  }catch(e){host.innerHTML='<div class="muted" style="padding:6px 2px">Could not load ('+esc(String(e.message||e))+')</div>';}
+}
+function factLabel(f){const p=(f.predicate||'fact').replace(/_/g,' ');const v=f.value?(' · '+f.value):(f.objectRecord?' · → entity':'');return p+v;}
+async function factAction(kind,id,act){
+  const row=document.querySelector(`.frow[data-row="${kind}:${CSS.escape(id)}"]`); if(row)row.style.opacity='0.4';
+  try{await api(`/${kind}/${encodeURIComponent(id)}/${act}`,{method:'POST',headers:{Accept:'application/json'}}); if(row)row.remove();}
+  catch(e){ if(row){row.style.opacity='1';} }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.fbtn[data-id]'); if(b)factAction(b.dataset.kind,b.dataset.id,b.dataset.act);});
+
+async function nameMyContexts(){
+  const nb=$("#nameBtn"); if(nb){nb.textContent='Naming your contexts via DeepSeek… (~20s)';nb.disabled=true;}
+  setStage('contexts','run');
+  try{
+    const res=await api('/contexts/name',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:'{}'});
+    await loadResolved(); // refetch contexts (now renamed in the person's words)
+    setStage('contexts','done');
+    activeTab='contexts'; panel=null; renderResultTabs(); renderPanel();
+    setScene('Your world', `Named ${(res&&res.data&&res.data.renamed)||0} contexts in your own words.`);
+  }catch(e){ setStage('contexts','done'); if(nb){ const m=String(e.message||e); nb.textContent=m.includes('429')?'Rate limited — wait a minute, then retry':'✨ Name my contexts (failed — retry)'; nb.disabled=false; } }
+}
+
+// P3 — the live comprehension pass: GET /needs-you/live → DeepSeek-read, re-ranked, fresh summaries.
+function needFromLive(it,k){
+  const c=it.comprehension; const money=c&&c.money; const dls=(c&&c.deadlines)||[]; const cp=c&&c.counterpart;
+  return {
+    n:String(k+1), title:(c&&c.headline)||`${it.counterpartName||it.counterpartEmail} — ${it.subject||'(no subject)'}`,
+    who:(cp&&cp.name)||it.counterpartName||it.counterpartEmail, whoEmail:it.counterpartEmail, counterpartRole:(cp&&cp.role)||null,
+    role:it.fromHuman?'a person':'automated', idle:`${it.idleDays}d idle`, priority:Number(it.priority||0).toFixed(0),
+    amount:money?`${money.currency} ${Number(money.amount).toLocaleString()}`:'—',
+    moneyDir:money?(money.direction==='owed_to_you'?'owed to you':'you owe'):null, moneyWhat:(money&&money.what)||null,
+    due:dls.length?(dls[0].date+(dls[0].what?` · ${dls[0].what}`:'')):'—', deadlines:dls,
+    why:(c&&c.summary)||`The ball is in your court — ${it.messageCount} message(s), quiet ${it.idleDays} days.`,
+    matter:(c&&c.matter)||null, commitments:(c&&c.commitments)||[], comprehended:!!c,
+    participants:(c&&c.participants)||[], evidence:(c&&c.evidence)||[], openQuestions:(c&&c.openQuestions)||[],
+    nextAction:(c&&c.suggestedNextAction)||null, whoseMove:(c&&c.whoseMove)||null,
+    thread:[{from: it.ballInCourt==='you'?'them':'you', s: it.subject||'(thread)', d:`${it.idleDays}d ago`}],
+  };
+}
+async function loadLiveNeedsYou(){
+  const cb=$("#comprehendBtn"); if(cb){cb.textContent='Reading your top threads via DeepSeek… (~30s)';cb.disabled=true;}
+  setStage('comprehend','run');
+  try{
+    const res=await api('/needs-you/live'); const d=(res&&res.data)||{};
+    live.comprehended=d.comprehended||0;
+    NEEDS=(d.needsYou||[]).map((it,k)=>needFromLive(it,k));
+    COLD=(d.waitingOnThem||[]).map(coldFromIntent);
+    setStage('comprehend','done');
+    activeTab='needs'; panel=null; renderResultTabs(); renderPanel(); renderRecognition(); if(view==='cards')renderCards();
+    setScene('Your working life', `Comprehended ${d.comprehended||0} of your top threads — ranked by what they're about.`);
+  }catch(e){ setStage('comprehend','done'); if(cb){ const m=String(e.message||e); cb.textContent = m.includes('429')?'Gmail quota — wait a minute, then retry' : m.includes('409')?'Connect Gmail + grant deep-read first' : '✨ Comprehend with DeepSeek (failed — retry)'; cb.disabled=false; } }
+}
+// The read-cache the last sweep persisted — instant + durable (needs-you + gone-cold + money rollup).
+async function loadSnapshot(){
+  try{
+    const res=await api('/needs-you/snapshot'); const d=(res&&res.data)||{};
+    if(!Array.isArray(d.needsYou)||!d.needsYou.length) return false;
+    NEEDS=d.needsYou.map((it,k)=>needFromLive(it,k));
+    COLD=(d.waitingOnThem||[]).map(coldFromIntent);
+    live.comprehended=d.comprehended||NEEDS.filter(n=>n.comprehended).length;
+    live.money=d.money||null;
+    return true;
+  }catch(e){ return false; }
+}
+async function loadResolved(){
+  loadDomainTypes(); // enrich the person with 🏦/🔁/🎓 — fire-and-forget, fine if it lands a tick later
+  await loadRelationOverrides(); applyRelationOverrides(); // the owner's corrected "what they are to you"
+  try{const c=await api('/contexts');const list=(c&&c.data&&c.data.contexts)||[];CTX=list.map(x=>[x.label,ctxWorld(x.kind),x.id,x]);setCounter('contexts',list.filter(x=>x.status!=='archived').length);}catch(e){console.warn('contexts',e);}
+  try{const p=await api('/project?depth=facts');live.project=(p&&p.data)||null;setStage('project','done');}catch(e){live.project=null;}
+  // Don't clobber the COMPREHENDED needs-you (fresh model summaries) with the empty structural list.
+  if(!live.comprehended){try{const n=await api('/needs-you');const nl=(n&&n.data)||{};NEEDS=(nl.needsYou||[]).map(needFromIntent);COLD=(nl.waitingOnThem||[]).map(coldFromIntent);}catch(e){/* needs-you may be empty/unavailable */}}
+  setStage('needs','done');
+  refreshOpen();renderResultTabs();renderPanel();renderRecognition();if(view==='cards')renderCards();
+}
+
+// Which PROJECT a need-you belongs to (its counterpart is a member) + what that counterpart is to you.
+function contextForNeed(n){
+  const email=String(n.whoEmail||'').toLowerCase(), who=String(n.who||'').toLowerCase();
+  for(const c of CTX){ const people=ctxPeople((c[3]||{}).discovery);
+    if(people.some(p=>(email&&String(p.email).toLowerCase()===email)||(who&&String(p.name).toLowerCase()===who))) return c[0]; }
+  return null;
+}
+function relationForNeed(n){ const p=senderByEmail.get(String(n.whoEmail||'').toLowerCase()); const r=p&&p.relationRole; return r&&RELATION[r]?RELATION[r].label:null; }
+
+// ── the USER-FACING layer: recognition · money · project cards ───────────────
+const CCY={EUR:'€',USD:'$',GBP:'£',eur:'€',usd:'$',gbp:'£'};
+function computeMoney(){
+  // Prefer the PERSISTED rollup (the sweep computed it over the full sender graph) — rich on every open.
+  if(live.money){const m=live.money,c=CCY[m.currency]||m.currency||'€';return {owed:m.owed||0,pay:m.paid||0,inplay:m.inplay||0,clients:m.clients||0,subs:m.subs||0,cur:c.length===1?c:'€'};}
+  let owed=0,pay=0,inplay=0,cur='€'; const clients=new Set();
+  NEEDS.forEach(n=>{ if(!n.amount||n.amount==='—')return;
+    const m=String(n.amount).match(/([A-Za-z€$£]+)?\s*([0-9][\d.,]*)/); if(!m)return;
+    const amt=parseFloat(String(m[2]).replace(/[, ]/g,''))||0; if(!amt)return; inplay+=amt;
+    const sym=CCY[m[1]]||(m[1]&&m[1].length===1?m[1]:'')||'€'; if(sym.length===1)cur=sym;
+    const p=senderByEmail.get(String(n.whoEmail||'').toLowerCase()); const role=p&&p.relationRole;
+    if(role==='customer'){owed+=amt;clients.add(n.who);} else if(role==='vendor'){pay+=amt;} });
+  const subs=nodeIndex.filter(x=>x.profile.relationRole==='vendor').length;
+  const custs=nodeIndex.filter(x=>x.profile.relationRole==='customer').length;
+  return {owed,pay,inplay,clients:clients.size||custs,subs,cur};
+}
+function renderRecognition(){
+  if(!document.body.classList.contains('resolved'))return;
+  const prof=CTX.filter(c=>c[1]!=='personal').length, pers=CTX.filter(c=>c[1]==='personal').length, M=computeMoney();
+  const parts=[`I read <b>${esc(WIN)}</b> of your mail.`];
+  if(CTX.length) parts.push(`You're running <b>${CTX.length}</b> ${CTX.length===1?'thing':'things'} — <span class="prof">${prof} professional</span>${pers?`, <span class="pers">${pers} personal</span>`:''}.`);
+  const tail=[];
+  if(NEEDS.length) tail.push(`<span class="warn">${NEEDS.length} need${NEEDS.length===1?'s':''} you now</span>`);
+  if(COLD.length) tail.push(`${COLD.length} went cold`);
+  if(M.owed>0) tail.push(`you're owed <span class="fin">${M.cur}${fmt(Math.round(M.owed))}</span> across ${M.clients} client${M.clients===1?'':'s'}`);
+  else if(M.inplay>0) tail.push(`<span class="fin">${M.cur}${fmt(Math.round(M.inplay))}</span> in play`);
+  if(tail.length) parts.push(tail.join(' · ')+'.');
+  $("#recog").innerHTML=`<p class="rline">${parts.join(' ')}</p>${senders.length?`<p class="rsub">Who's in your world: ${censusHTML()}.</p>`:''}<p class="rsub">${live.comprehended?`✨ ${live.comprehended} top threads read by the model`:'structural read — hit ✨ Comprehend for the meaning'}${live.shape?` · ${fmt(live.shape.messages)} messages swept`:''}</p>`;
+  $("#recog").style.display='block';
+  const cards=[];
+  cards.push(['need',String(NEEDS.length),NEEDS.length===1?'thread needs you':'threads need you']);
+  if(M.owed>0) cards.push(['in',`${M.cur}${fmt(Math.round(M.owed))}`,`owed by ${M.clients} client${M.clients===1?'':'s'}`]);
+  else if(M.inplay>0) cards.push(['in',`${M.cur}${fmt(Math.round(M.inplay))}`,'money in play']);
+  if(M.pay>0) cards.push(['out',`${M.cur}${fmt(Math.round(M.pay))}`,'you pay vendors']);
+  if(M.subs>0) cards.push(['sub',String(M.subs),M.subs===1?'subscription / vendor':'subscriptions / vendors']);
+  cards.push(['cold',String(COLD.length),'gone cold']);
+  $("#money").innerHTML=cards.map(([cls,v,k])=>`<div class="mcard ${cls}"><div class="mv">${esc(v)}</div><div class="mk">${esc(k)}</div></div>`).join('');
+  $("#money").style.display='flex';
+}
+function renderCards(){
+  const host=$("#cards"); if(!host)return;
+  if(!CTX.length){host.innerHTML='<div class="muted">No projects yet — run the sweep.</div>';return;}
+  const needEmails=new Set(NEEDS.map(n=>String(n.whoEmail||'').toLowerCase()).filter(Boolean));
+  const needNames=new Set(NEEDS.map(n=>String(n.who||'').toLowerCase()));
+  // Rank: HOT (how many threads need you) → confirmed → biggest → most confident. The work that needs you first.
+  const ranked=CTX.map((c,i)=>{
+    const raw=c[3]||{};
+    const people=ctxPeople(raw.discovery); const emails=people.map(p=>p.email); const members=people.map(p=>p.name);
+    let heat=0; emails.forEach(e=>{if(needEmails.has(String(e).toLowerCase()))heat++;}); members.forEach(m=>{if(needNames.has(String(m).toLowerCase()))heat++;});
+    return {c,i,raw,people,emails,members,heat,size:people.length,orgs:ctxOrgs(people).length,conf:Number(raw.confidence||0),active:raw.status==='active'?1:0};
+  }).sort((a,b)=> (b.heat-a.heat) || (b.active-a.active) || (b.size-a.size) || (b.conf-a.conf));
+  const cardHTML=({c,i,raw,heat,size,orgs,people})=>{
+    const col=cssv(HUBS[c[1]].c);
+    const sig=(raw.discovery&&raw.discovery.signature)||raw.signature||{};
+    const topics=(sig.topics||[]).slice(0,3);
+    const summary=raw.discovery&&raw.discovery.summary; // the model's "what it is + who's who" sentence
+    const meta=[`${size||'—'} ${size===1?'person':'people'}`]; if(orgs>1)meta.push(`${orgs} orgs`);
+    // With a real description the topic-word-soup is noise — show it only until the namer has run.
+    const metaLine=summary?meta.join(' · '):`${meta.join(' · ')}${topics.length?' · '+topics.map(esc).join(', '):''}`;
+    // The key party — the project's highest-priority member + what they are to you (who is this project WITH?).
+    const key=(people||[]).map(p=>senderByEmail.get(String(p.email||'').toLowerCase())).filter(Boolean).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0))[0];
+    const keyLine=key?`<div class="pmeta" style="margin-top:6px;color:var(--dim)">with <b style="color:var(--ink);font-weight:650">${esc(key.name||key.email)}</b> · ${esc((RELATION[key.relationRole]||RELATION.contact).label)}</div>`:'';
+    return `<div class="pcard" data-i="${i}" style="--pc:${col}">
+      <div class="pk"><span class="cdot" style="background:${col}"></span>${esc(raw.kind||'context')}${raw.status==='active'?' · confirmed':''}</div>
+      <div class="ptitle">${esc(c[0])}</div>
+      ${summary?`<div class="pdesc" style="font:400 12px/1.45 var(--sans);color:var(--dim);margin:5px 0 2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(summary)}</div>`:''}
+      <div class="pmeta">${metaLine}</div>${keyLine}
+      ${heat?`<span class="pheat">● ${heat} need${heat===1?'s':''} you</span>`:'<span class="pcool">quiet</span>'}</div>`;
+  };
+  const personal=ranked.filter(x=>x.c[1]==='personal'), pro=ranked.filter(x=>x.c[1]!=='personal');
+  const colHTML=(label,wc,items)=>`<div class="worldcol"><div class="wcolh" style="--wc:${wc}">${label}<span class="wcn">${items.length}</span></div><div class="wcards">${items.map(cardHTML).join('')||'<div class="muted">Nothing here yet.</div>'}</div></div>`;
+  host.innerHTML=colHTML('Personal',cssv('--pers'),personal)+colHTML('Professional',cssv('--prof'),pro);
+  host.querySelectorAll('.pcard').forEach(c=>c.onclick=()=>{ activeTab='contexts'; panel={kind:'ctx',i:+c.dataset.i}; renderResultTabs(); renderPanel(); });
+}
+let view='cards';
+function setView(v){
+  view=v; const resolved=document.body.classList.contains('resolved'); const cards=resolved&&v==='cards';
+  $("#cards").style.display=cards?'grid':'none';
+  $("#scene").style.display=cards?'none':'block';
+  $("#legend2").style.display=cards?'none':'flex';
+  $("#worldseg").style.display=(resolved&&v==='map')?'inline-flex':'none';
+  document.querySelectorAll('#viewseg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  if(cards)renderCards();
+}
+
+// ── the live SSE client ──────────────────────────────────────────────────────
+function onEvent(e){
+  switch(e.type){
+    case 'shape':
+      live.shape={messages:e.messages||0,threads:e.threads||0,fetched:0};
+      setCounter('messages',e.messages||0);setCounter('threads',e.threads||0);
+      liveCaption('ingest',`${fmt(e.messages||0)} messages · ${fmt(e.threads||0)} threads`);
+      setStage('classify','run');refreshOpen();break;
+    case 'listing':
+      if(live.shape)live.shape.fetched=e.listed||live.shape.fetched;
+      liveCaption('ingest',`listing ${fmt(e.listed||0)}${live.shape&&live.shape.messages?` / ~${fmt(live.shape.messages)}`:''} headers`, live.shape&&live.shape.messages?(e.listed||0)/live.shape.messages:null);
+      break;
+    case 'snapshot':
+      if(live.shape)live.shape.fetched=e.fetched||live.shape.fetched;
+      if(e.ttfr!=null)live.ttfr=e.ttfr;
+      live.totalSenders=e.totalSenders||live.totalSenders;
+      setCounter('senders',e.totalSenders||0);
+      liveCaption('classify',`${fmt(e.totalSenders||0)} senders classified`);
+      setStage('resolve','run');if(Array.isArray(e.senders))ingestSenders(e.senders);break;
+    case 'escalation_required': setScene('Reading your world', `Headers only by default — a deep read of ${e.sender||'top threads'} needs ${e.scope}.`);break;
+    case 'reading_bodies':
+      live.bodyTotal=e.budget||0;live.bodyDone=0;
+      setStage('comprehend','run');
+      liveCaption('comprehend',`reading bodies… (budget ${fmt(e.budget||0)})`,0);break;
+    case 'bodies': // Phase 3 progress — the slow body-read; drives the determinate stage bar + live counter.
+      live.bodyDone=e.done||0;live.bodyTotal=e.total||live.bodyTotal;
+      setCounter('bodies',e.done||0);
+      liveCaption('comprehend',`reading bodies · ${fmt(e.done||0)} / ${fmt(e.total||0)} threads`, e.total?(e.done||0)/e.total:null);
+      setProgress();break;
+    case 'saved':
+      live.saved=e;live.bodies=e.bodiesRead||0;
+      ['ingest','verify','classify','resolve','lang','contexts','graph'].forEach(s=>setStage(s,'done'));
+      setCounter('facts',e.facts||0);setCounter('contexts',e.contexts||0);drawHulls();
+      if(e.ok===false)setScene('Saved — but the persist failed', e.message||'could not save your map');
+      resolveLive();break;
+    case 'widening': setScene('Widening', `Re-sweeping a wider window (${e.window}) in the background…`);break;
+    case 'comprehended':
+      live.comprehended=e.comprehended||0;
+      if(Array.isArray(e.needsYou)) NEEDS=e.needsYou.map((it,k)=>needFromLive(it,k));
+      if(Array.isArray(e.waitingOnThem)) COLD=e.waitingOnThem.map(coldFromIntent);
+      setStage('comprehend','done');setStage('needs','done');
+      if(document.body.classList.contains('resolved')){panel=null;renderResultTabs();renderPanel();renderRecognition();if(view==='cards')renderCards();}
+      setScene('Your working life', `${NEEDS.length} thread${NEEDS.length===1?'':'s'} need you · ${COLD.length} gone cold — read during the sweep, ranked by what they're about.`);break;
+    case 'done':
+      live.bodies=e.bodiesRead||0;if(e.ttfr!=null)live.ttfr=e.ttfr;setCounter('bodies',e.bodiesRead||0);
+      ['comprehend','project','needs'].forEach(s=>setStage(s,'done'));
+      stopTimer('done');
+      if(!document.body.classList.contains('resolved'))resolveLive();else loadResolved();break;
+    case 'error': setScene('The sweep hit a problem', e.message||'unknown error');stopTimer('error');endSweep();break;
+  }
+}
+function resolveLive(){
+  $("#pulse").classList.add('live');$("#livedot").classList.remove('on');
+  if(document.body.classList.contains('resolved')){loadResolved();return;}
+  document.body.classList.add('resolved');document.body.classList.add('lean'); // demote the pipeline rail by default
+  $("#processPanel").style.display='none';$("#resultPanel").style.display='block';
+  $("#viewseg").style.display='inline-flex';
+  setScene('Your working life', 'Read from your mailbox · click a project or a thread.');
+  renderResultTabs();renderPanel();loadResolved();setView('cards');
+}
+async function startSweep(){
+  if(location.protocol==='file:'){ setScene('Open the served URL — not the file', 'Run the cockpit from the app origin so it can use your session: http://localhost:3105/genesis-cockpit.html  (a file:// page has no session + is CORS-blocked).'); return; }
+  stopSweep();resetScene();
+  WS=$("#wsInput").value.trim()||WS; $("#acct").textContent=WS.slice(0,8)+'…';
+  const w=$("#winseg button[aria-pressed='true']").dataset.w; WIN=WINLABEL[w]||w;
+  const myAc=ac=new AbortController(); // local handle survives stopSweep() nulling the shared `ac`
+  $("#startbtn").disabled=true;$("#stopbtn").disabled=false;startTimer();$("#prog").hidden=false;setProgress();
+  $("#pulse").classList.add('live');$("#livedot").classList.add('on');
+  setStage('ingest','run');setScene('Your world, assembling','Reading your connected mailbox — headers only.');
+  try{
+    const sweepUrl=`${API}/v1/workspaces/${encodeURIComponent(WS)}/context/sweep?window=${encodeURIComponent(w)}`;
+    const res=await authedFetch(sweepUrl,{headers:{Accept:'text/event-stream'},signal:myAc.signal});
+    if(res.status===401||res.status===403){setScene('Not signed in', `Open the app at ${location.origin} and log in, then reload this cockpit (it borrows your session).`);return endSweep();}
+    if(res.status===409){setScene('Connect Gmail first', 'No active Google Workspace binding on this workspace.');return endSweep();}
+    if(!res.ok||!res.body){setScene('Could not start the sweep', `HTTP ${res.status} from ${API}.`);return endSweep();}
+    const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});let sep;
+      while((sep=buf.indexOf('\n\n'))>=0){const fr=buf.slice(0,sep);buf=buf.slice(sep+2);const data=fr.split('\n').find(l=>l.startsWith('data:'))?.slice(5).trim();if(!data)continue;try{onEvent(JSON.parse(data));}catch{}}}
+  }catch(e){ if(!myAc.signal.aborted) setScene('Stream error', String((e&&e.message)||e)); }
+  endSweep();
+}
+function stopSweep(){if(ac){ac.abort();ac=null;}}
+function endSweep(){$("#startbtn").disabled=false;$("#stopbtn").disabled=true;$("#livedot").classList.remove('on');}
+function resetScene(){
+  for(const k in hubCount)delete hubCount[k];
+  nodeIndex.length=0;senders.length=0;senderByEmail.clear();found=0;
+  CTX=[];NEEDS=[];COLD=[];live.shape=null;live.saved=null;live.project=null;live.bodies=0;live.comprehended=null;live.money=null;live.ttfr=null;live.bodyDone=0;live.bodyTotal=0;live.totalSenders=0;
+  for(const k in stageT0)delete stageT0[k];
+  panel=null;activeTab="needs";worldF="all";
+  $("#gEdges").innerHTML="";$("#gHulls").innerHTML="";$("#gNodes").innerHTML="";$("#ticker").innerHTML="";$("#tcount").textContent="0 found";
+  document.body.classList.remove("resolved");document.body.classList.remove("lean");
+  $("#processPanel").style.display="";$("#resultPanel").style.display="none";$("#worldseg").style.display="none";
+  $("#viewseg").style.display="none";$("#recog").style.display="none";$("#money").style.display="none";$("#cards").style.display="none";$("#scene").style.display="";$("#legend2").style.display="";view='cards';
+  $("#scene").classList.remove("sel-on");$("#pulse").classList.remove('live');
+  clearInterval(timerInt);timerInt=null;sweepT0=null;const ck=$("#clock");ck.classList.remove('live');ck.textContent='idle';
+  $("#prog").hidden=true;$("#pbar").style.width='0%';$("#plabel").textContent='Idle';$("#pcount").textContent='step 0/10';
+  ['messages','threads','senders','contexts','facts','bodies'].forEach(k=>setCounter(k,0));
+  renderStages();drawYouAndHubs();
+}
+
+// ── controls ─────────────────────────────────────────────────────────────────
+$("#startbtn").onclick=()=>startSweep();
+$("#stopbtn").onclick=()=>{stopSweep();endSweep();stopTimer('stopped');};
+// Reset = DESTRUCTIVE wipe of this workspace's genesis data via POST /context/reset (owner-gated,
+// RLS-fenced, atomic). After the wipe the next "Read my Gmail" rebuilds from scratch. Confirmed first;
+// if not signed in / not owner, it falls back to a view-only clear so the button still does something.
+$("#resetbtn").onclick=async()=>{
+  if(!confirm('Wipe this workspace’s Context Genesis data?\n\nContexts, the entity graph, and the comprehension + domain-type caches are deleted so the next “Read my Gmail” rebuilds from scratch. This cannot be undone.\n\n(Your Gmail connection, grants and household are kept.)')) return;
+  const btn=$("#resetbtn"),prev=btn.textContent; btn.disabled=true; btn.textContent='Wiping…';
+  stopSweep(); endSweep();
+  try{
+    const res=await api('/reset',{method:'POST',headers:{Accept:'application/json'}});
+    const d=(res&&res.data)||{}; resetScene();
+    setScene('Wiped — start fresh', `Cleared ${fmt(d.deleted||0)} rows across ${(d.tables||[]).length} tables. Press “Read my Gmail” to rebuild from scratch.`);
+  }catch(e){
+    const m=String((e&&e.message)||e); resetScene();
+    setScene('Reset', m.includes('401')||m.includes('403')
+      ? 'Sign in as the workspace owner to wipe the data — the view was cleared.'
+      : `Could not wipe the data (${m}) — the view was cleared.`);
+  }finally{ btn.disabled=false; btn.textContent=prev; }
+};
+document.querySelectorAll("#winseg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#winseg button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");});
+document.querySelectorAll("#worldseg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#worldseg button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");setWorldFilter(b.dataset.wd);});
+document.querySelectorAll("#viewseg button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$("#railtoggle").onclick=()=>document.body.classList.toggle('lean');
+$("#gNodes").addEventListener("click",e=>{if(!document.body.classList.contains("resolved"))return;const g=e.target.closest(".node[data-i]");if(g)selectNode(+g.dataset.i);});
+$("#scene").addEventListener("click",e=>{if(document.body.classList.contains("resolved")&&e.target.tagName==="svg"){panel=null;clearSel();renderPanel();}});
+
+// ── init ─────────────────────────────────────────────────────────────────────
+$("#wsInput").value=WS; $("#acct").textContent=WS.slice(0,8)+'…';
+renderCounters(); resetScene();
+
+// Auto-show the understood map on open, from PERSISTED data — so a reload (or a fresh visit after a prior
+// sweep) lands on the value, not an empty start screen. Contexts are durable; the comprehended needs-you is
+// rebuilt from the cache via /needs-you/live (cache-hot → cheap, no body re-reads). Stays quiet if not signed
+// in or nothing swept yet.
+(async function boot(){
+  try{
+    const c=await api('/contexts'); const list=(c&&c.data&&c.data.contexts)||[];
+    if(!list.length) return; // nothing swept yet → keep the "Read my Gmail" start screen
+    resolveLive();                                  // show the resolved layer + load contexts/project
+    const had=await loadSnapshot();                 // INSTANT: the read-cache the last sweep persisted
+    if(had){ renderResultTabs(); renderPanel(); renderRecognition(); if(view==='cards')renderCards();
+      setScene('Your working life', 'Rebuilt instantly from your last sweep · ↻ re-read for the latest.'); }
+    else { setScene('Your working life', 'Reading your top threads…'); loadLiveNeedsYou().catch(()=>{}); }
+  }catch(e){ /* not signed in / no binding — the start screen handles it */ }
+})();
+</script>
+</body>
+</html>

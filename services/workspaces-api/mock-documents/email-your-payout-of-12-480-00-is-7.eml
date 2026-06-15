@@ -1,0 +1,15 @@
+From: noreply@stripe.example
+To: billing@northwind.example
+Subject: Your payout of $12,480.00 is on the way
+Date: Thu, 29 May 2026 02:00:00 -0700
+Message-ID: <471ee722d6c46c79@northwind.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hi Northwind Trading Co,
+
+A payout of $12,480.00 has been initiated to your bank account ending 1234 and should arrive within 2 business days.
+
+This payout covers 38 charges less refunds and fees. A detailed breakdown is attached as a CSV.
+
+— Stripe

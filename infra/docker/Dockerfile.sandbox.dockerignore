@@ -1,0 +1,75 @@
+# Per-Dockerfile ignore for the SANDBOX image build (legacy script
+# `scripts/agents/rebuild-recreate.sh`). BuildKit reads this file in
+# preference to the repo-root `.dockerignore` when `-f` points at this
+# Dockerfile, so the sandbox build sees `agent-runtime/` and the s6-overlay
+# service tree (`docker/s6-rc.d/` + `docker/s6-scripts/`) — which the shared
+# monorepo backend/frontend Dockerfiles correctly exclude (root `.dockerignore`).
+#
+# Mirrors the root .dockerignore MINUS the three sandbox-incompatible rules.
+
+# Node / pnpm
+node_modules
+**/node_modules
+.pnpm-store
+.pnpm-debug.log
+
+# Build output
+dist
+**/dist
+**/build
+**/.next
+**/.vite
+**/.turbo
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Git / IDE / OS
+.git
+.github
+.gitignore
+.gitattributes
+.vscode
+.idea
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# Logs / temp
+*.log
+**/*.log
+logs
+**/logs
+tmp
+**/tmp
+.cache
+
+# Tests / fixtures
+**/__tests__
+**/test
+**/tests
+**/*.test.ts
+**/*.spec.ts
+
+# Local secrets
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.production.example
+secrets/
+**/secrets/
+staging-secrets.env
+production-secrets.env
+
+# Docs / website (not needed inside the sandbox)
+docs
+qa
+website
+
+# NOTE: deliberately NOT excluding agent-runtime/ or services/runtime-api/docker/
+# — the sandbox image bundles agent-worker + mcp-agent-server (runtime-builder
+# stage) and COPYs the s6-overlay service tree (docker/s6-rc.d/ + docker/s6-scripts/).
+# Those exclusions in the root .dockerignore are correct for the shared
+# backend/frontend images, not for this one.

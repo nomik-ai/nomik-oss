@@ -1,0 +1,21 @@
+# agents-api — staging overrides (APP_ENV=staging).
+# "staging IS production" — same shape as production.yaml; only the hostnames
+# differ. Non-secret values are committed; secrets resolve from .env via ${VAR}.
+
+host: 0.0.0.0
+
+database:
+  host: ${POSTGRES_HOST} # supplied per deploy — Coolify supplies POSTGRES_HOST, not DB_HOST
+  port: 5432
+  database: agentworkspace_auth # live staging: all *-api share agentworkspace_auth, per-service schema (agents → `agent` schema below). NOT a separate agentworkspace_agent DB despite the docs.
+  username: agentworkspace_app # demoted app role — matches the deploy env's POSTGRES_USER; the bootstrap/migration superuser is a separate identity
+  password: ${POSTGRES_PASSWORD} # secret
+  searchPath: ${DB_SEARCH_PATH:-agent}
+  ssl: false # shared Postgres container has no SSL (other *-api connect without it); ssl:true → "server does not support SSL connections"
+
+cors:
+  origins: ${ALLOWED_ORIGINS} # e.g. https://app.staging.nomik.ai (comma-separate for multiple)
+
+peers:
+  workspacesApiUrl: ${WORKSPACES_API_URL}
+  runtimeApiUrl: ${RUNTIME_API_URL}
