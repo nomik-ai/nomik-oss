@@ -501,6 +501,40 @@ class AgentMCPServer {
   // A KV entry that still holds a live value (not a delete/purge tombstone, not TTL-expired).
   entryAlive(e) { return !!(e && e.value && e.value.length > 0 && e.operation !== 'DEL' && e.operation !== 'PURGE'); }
   text(s) { return { content: [{ type: 'text', text: s }] }; }
+
+  // OPERATOR-NOTIFY — deliberately notify the human operator out-of-band. POSTs to
+  // workspaces-api's producer endpoint (authed as this agent; the workspace is pinned
+  // by the agent token + X-Workspace-Id, and the server rejects a mismatch). The engine
+  // fans out to the operator's inbox + push/email per their prefs.
+  async notifyOperator(args) {
+    if (!WORKSPACES_API_URL) return this.text('notify_operator unavailable: control plane not reachable.');
+    const message = String(args?.message ?? '').trim();
+    if (!message) return this.text('notify_operator requires a non-empty `message`.');
+    const body: Record<string, unknown> = { message };
+    if (args?.priority) body.priority = args.priority;
+    if (args?.deepLink) body.deepLink = args.deepLink;
+    try {
+      const res = await fetch(`${WORKSPACES_API_URL}/v1/notifications/emit`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${getAgentToken()}`,
+          'content-type': 'application/json',
+          'x-workspace-id': PRINCIPAL.workspaceId,
+        },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 429) return this.text('notify_operator rate-limited — too many notifications recently; space them out.');
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        return this.text(`notify_operator failed (HTTP ${res.status})${detail ? ': ' + detail.slice(0, 200) : ''}`);
+      }
+      const data: any = await res.json().catch(() => null);
+      const fanned = Number(data?.data?.fannedOutTo ?? data?.data?.delivered ?? 0);
+      return this.text(`Operator notified${fanned ? ` (${fanned} recipient${fanned === 1 ? '' : 's'})` : ''}. Inbox + push/email per their settings.`);
+    } catch (e) {
+      return this.text(`notify_operator failed to reach the control plane: ${(e as Error).message}`);
+    }
+  }
   // Error envelope per IDENTITY-UNIFICATION.md §1.6 — a machine `[code]` prefix + isError:true so
   // the worker's TOOL FAILURE FOLLOW-THROUGH discipline fires. A bare prose miss (e.g. "No task X.")
   // is read as a successful call returning text, so the discipline stays inert (training incident
@@ -769,6 +803,19 @@ class AgentMCPServer {
             'agent_describe / connector_list / workflow_list / workflow_run_inspect / knowledge_search / ' +
             'memory_search) — use it when the user benefits from a rich rendering.',
           inputSchema: TOOL_SCHEMAS_SERIALIZED['send_message'],
+        },
+        {
+          name: 'notify_operator', annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+          description:
+            'Notify the human operator OUT-OF-BAND — reaches their notification inbox AND, per their settings, ' +
+            'a browser push + email, even when the app is closed. Use to deliberately get a human\'s attention ' +
+            'when something is worth surfacing but needs NO reply: a long job finished, a result is ready, a ' +
+            'heads-up. NOT for a decision (use approval_request), NOT for a question (use ask_user), NOT for ' +
+            'ordinary team chat (a channel message is in-app only — no push/email). Delivery honors each ' +
+            'operator\'s quiet hours + per-class prefs; `priority:"high"` breaks through quiet hours for the ' +
+            'genuinely urgent. `message` is the one line they see; optional `deepLink` opens an in-app path ' +
+            '(e.g. "/manage/connectors"). Rate-limited — don\'t use it as a progress ticker.',
+          inputSchema: TOOL_SCHEMAS_SERIALIZED['notify_operator'],
         },
         {
           name: 'say', annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -1723,6 +1770,7 @@ class AgentMCPServer {
     try {
       switch (name) {
         case 'send_message': return await this.sendMessage(args);
+        case 'notify_operator': return await this.notifyOperator(args);
         case 'say': return await this.say(args);
         case 'read_channel': return await this.readChannel(args);
         case 'read_thread': return await this.readThread(args);

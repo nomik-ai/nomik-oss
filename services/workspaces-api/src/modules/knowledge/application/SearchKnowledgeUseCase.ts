@@ -35,11 +35,18 @@ const CANDIDATE_K = Math.max(1, Number(process.env.KNOWLEDGE_RERANK_CANDIDATES) 
 // MULTILINGUAL Phase 3b — skillHint cross-lingual rerank. The local cross-encoder is the only reranker
 // that fits skillHint's keyless/pinned-local contract; its name from LocalCrossEncoderReranker.
 const LOCAL_RERANKER_NAME = 'xenc:local';
-// Candidate pool reranked for skill selection. Retrieved BELOW the cosine SIM_FLOOR (cross-lingual
-// matches sit ~0.55–0.64 < the 0.62 floor), so the cross-encoder — which separates cross-lingual far
-// better than bi-encoder cosine — can rescue + rank them. 0.4 keeps genuine loose matches, drops noise.
-const SKILL_RERANK_POOL = 15;
-const SKILL_RERANK_RECALL_FLOOR = 0.4;
+// Candidate pool reranked for skill selection. Retrieved BELOW the cosine SIM_FLOOR so the cross-encoder
+// — which separates cross-lingual far better than bi-encoder cosine — can rescue + rank them.
+// CALIBRATED on prod's real catalog, scoped to ONE workspace (eval/calibrateSkillRerank.ts, 23-query
+// cross-lingual golden set, 2026-06-15): non-Latin→English matches sit at ~0.33–0.45 cosine, so the old
+// 0.4 floor kept 16/18 golden queries OUT of the pool → abstain (recall 2/18). Floor 0.33 + pool 8 →
+// recall 17/18 with ZERO wrong-pushes and ZERO false-pushes on 5 off-domain queries (the margin gate is
+// the precision guard, so a broader-but-capped pool is safe). 0.33 is the highest floor that hits 17/18;
+// pool 8 keeps the CPU cross-encoder inside its deadline. NB an earlier probe that "showed" lowering
+// regressed precision was an artifact of a cross-workspace (superuser) pool polluted with duplicate
+// skill copies that crush the margin ratio — the real read path is RLS-scoped to one unique catalog.
+const SKILL_RERANK_POOL = 8;
+const SKILL_RERANK_RECALL_FLOOR = 0.33;
 const sigmoid = (x: number): number => 1 / (1 + Math.exp(-x));
 
 export class SearchKnowledgeUseCase {
@@ -125,8 +132,9 @@ export class SearchKnowledgeUseCase {
     if (!(await this.store.skillSpacePopulated(embedding.length))) return { embedded: false, reranked: false, governing: false, hits: [] };
 
     // CROSS-LINGUAL SKILL INFLUENCE (Phase 3b). When the multilingual embedder is active, bi-encoder
-    // cosine alone under-separates a non-Latin query against the English skill catalog (~0.55–0.64).
-    // The local multilingual cross-encoder is a near-perfect SELECTOR there (measured top-1 10/10), so:
+    // cosine alone under-separates a non-Latin query against the English skill catalog (measured ~0.33–0.45
+    // on the real catalog — hence the 0.33 recall floor above). The local multilingual cross-encoder is a
+    // near-perfect SELECTOR there (calibrated 17/18 cross-lingual, 0 false-push, eval/calibrateSkillRerank), so:
     // pull a BROAD candidate pool (below the cosine floor) → rerank → push the top skill ONLY if it
     // DOMINATES the runner-up (relative-margin gate, language-invariant; absolute rerank scores overlap).
     // Gated to bge-m3 + the local cross-encoder so the nomic/English path stays byte-identical (the

@@ -32,6 +32,9 @@ export function createTeamRoutes(
   router.put('/teams/:id', authMiddleware, asPrincipal, requireUuidParam('id'), teamController.updateTeam);
   router.delete('/teams/:id', authMiddleware, asPrincipal, requireUuidParam('id'), teamController.deleteTeam);
 
+  // P1-16 — the invited user accepts an invite addressed to their email (flips invited → active).
+  router.post('/teams/:id/accept', authMiddleware, asPrincipal, requireUuidParam('id'), teamController.acceptInvite);
+
   router.post('/teams/:id/members', authMiddleware, asPrincipal, requireUuidParam('id'), teamController.addMember);
   router.put('/teams/:id/members/:memberId', authMiddleware, asPrincipal, requireUuidParam('id'), requireUuidParam('memberId'), teamController.updateMemberRole);
   router.delete('/teams/:id/members/:memberId', authMiddleware, asPrincipal, requireUuidParam('id'), requireUuidParam('memberId'), teamController.removeMember);

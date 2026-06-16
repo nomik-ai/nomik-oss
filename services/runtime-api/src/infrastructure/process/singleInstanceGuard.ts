@@ -18,7 +18,9 @@ import { createLogger } from '@nomik/platform';
 
 const logger = createLogger({ service: 'runtime-api' }).child({ component: 'singleInstanceGuard' });
 
-const LOCK_FILE = join(tmpdir(), 'agent-v2-runtime-api.lock');
+// Keyed by PORT so the same-port orphan/duplicate is still caught, but a second
+// intentional stack on a different port (e.g. a Community deploy alongside another) runs.
+const LOCK_FILE = join(tmpdir(), `agent-v2-runtime-api-${process.env.PORT || 'default'}.lock`);
 
 function isAlive(pid: number): boolean {
   try {

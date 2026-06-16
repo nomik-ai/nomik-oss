@@ -11,7 +11,9 @@
 // read req.principal (narrowed to type='human' by requireHuman).
 
 import type { Response } from 'express';
+import { z } from 'zod';
 import { ApiResponse, type AuthzRequest, IDENTITY_ERROR_CODES } from '@nomik/platform';
+import { buildAgentNotice } from '../domain/agentNotice';
 import type { NotificationsModule } from '../application/NotificationsModule';
 import type { NotificationPrefs, NotificationStatus } from '../domain/types';
 import type { NotificationActionGrantRepository } from '../infrastructure/NotificationActionGrantRepository';
@@ -39,6 +41,34 @@ const STATUS_BY_ACTION: Record<string, NotificationStatus> = {
   snooze: 'snoozed',
   dismiss: 'dismissed',
 };
+
+// OPERATOR-NOTIFY — request body for POST /v1/notifications/emit (the agent's
+// notify_operator tool). Mirrors the workflow `notify` step fields.
+const EmitNoticeBody = z.object({
+  message: z.string().min(1).max(500),
+  priority: z.enum(['low', 'normal', 'high']).optional(),
+  deepLink: z.string().max(500).optional(),
+});
+
+// Per-(workspace, agent) notify rate limit — a looping or prompt-injected agent
+// can't flood the operator. Sliding 60s window; in-memory (per process) is enough:
+// the cap is a courtesy guardrail, not a security boundary (the agent token already
+// pins the workspace, and ingest dedupes). NOTIFY_MAX bursts then 429s until the
+// window rolls. Keys are pruned lazily on access (no unbounded growth for active keys).
+const NOTIFY_WINDOW_MS = 60_000;
+const NOTIFY_MAX_PER_WINDOW = 10;
+const noticeHits = new Map<string, number[]>();
+function noticeRateOk(key: string): boolean {
+  const now = Date.now();
+  const recent = (noticeHits.get(key) ?? []).filter((t) => now - t < NOTIFY_WINDOW_MS);
+  if (recent.length >= NOTIFY_MAX_PER_WINDOW) {
+    noticeHits.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  noticeHits.set(key, recent);
+  return true;
+}
 
 // Tightened UUID v1-v5 shape — same regex used by MemberContextController
 // (uuid.v4()-class strings only). Catches the R1 P2-1 / R2 confirmed crash:
@@ -261,5 +291,39 @@ export class NotificationController {
     }
     const result = await this.mod.runDigest(req.ctx.workspaceId, bearer);
     res.json(ApiResponse.success(result));
+  }
+
+  // OPERATOR-NOTIFY — the PRODUCER side (vs the human read-routes above): an AGENT
+  // deliberately notifies the workspace's operator(s) via its notify_operator tool.
+  // requireRole('member') has resolved the agent principal + req.ctx.workspaceId AND
+  // already rejected a token scoped to another workspace (authz §WORKSPACE_MISMATCH),
+  // so the workspace is trustworthy. Rate-limited per (workspace, agent). ingestEvent
+  // self-wraps the workspace RLS context → inbox row + push/email per each operator's
+  // per-class pref. NO requireHuman — this is the inverse of the read surface.
+  async emit(req: AuthzRequest, res: Response): Promise<void> {
+    const p = req.principal;
+    if (!p || p.type !== 'agent' || !req.ctx) {
+      res.status(403).json(ApiResponse.problemDetails('forbidden', 'Forbidden', 403, 'agent principal + workspace required', req.path, { code: 'agent_required' }));
+      return;
+    }
+    const parsed = EmitNoticeBody.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json(ApiResponse.problemDetails('bad_request', 'Bad Request', 400, parsed.error.issues[0]?.message ?? 'invalid body', req.path));
+      return;
+    }
+    if (!noticeRateOk(`${req.ctx.workspaceId}:${p.id}`)) {
+      res.status(429).json(ApiResponse.problemDetails('rate_limited', 'Too Many Requests', 429, `notify rate limit exceeded (max ${NOTIFY_MAX_PER_WINDOW}/min)`, req.path));
+      return;
+    }
+    const { event, eventRef, payload } = buildAgentNotice({
+      workspaceId: req.ctx.workspaceId,
+      actorId: p.agentId ?? p.id,
+      actorType: 'agent',
+      message: parsed.data.message,
+      priority: parsed.data.priority,
+      deepLink: parsed.data.deepLink,
+    });
+    const result = await this.mod.ingestEvent(event, eventRef, payload);
+    res.json(ApiResponse.success({ delivered: result.inserted, fannedOutTo: result.fannedOutTo }));
   }
 }

@@ -56,6 +56,12 @@ export function createNotificationRoutes(
   // G23 — digest composition fans out agent activity (the digest poster posts
   // into agent channels); pause it when the workspace is killswitch'd.
   router.post('/digests/run', authMiddleware, member, humanOnly, scoped, active, (req, res) => controller.runDigest(req, res));
+  // OPERATOR-NOTIFY — the PRODUCER side: an AGENT (notify_operator tool) emits an
+  // out-of-band notice to the operator. Deliberately NOT humanOnly (this is the
+  // agent's surface) and NOT scoped (the handler does no GUC-bound query — ingestEvent
+  // self-wraps RLS). `member` resolves the agent principal + ctx.workspaceId and rejects
+  // a token scoped to another workspace, which is the authorization.
+  router.post('/notifications/emit', authMiddleware, member, (req, res) => controller.emit(req, res));
 
   return router;
 }

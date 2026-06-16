@@ -27,6 +27,10 @@ export interface EraseSummary {
     sandboxSessions: number;
     sandboxes: number;
     workspaceRows: number;  // cascades members/agents/vault
+    /** Runtime plane (P1-20): live agent sandbox sessions runtime-api terminated BEFORE the PG drop.
+     *  0 when no agents were running OR when the teardown failed (the failure is recorded in `notes`
+     *  and the erase proceeds — see PostgresGdprRepository.eraseWorkspace). */
+    runtimeSessionsTerminated: number;
     natsStreamsDropped: number;
     natsAccountDropped: boolean;
     filesPathRemoved: string | null;

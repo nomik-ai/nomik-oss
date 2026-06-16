@@ -159,6 +159,7 @@ const HANDLER_TIMEOUT_DEFAULTS: Record<string, number> = {
   transform: 5_000,                            // pure compute
   knowledge_query: 30_000,                     // embedding + RRF retrieval
   knowledge_write: 60_000,                     // embedding (dual-write) + insert
+  notify: 30_000,                              // in-process inbox insert; push/email fan out async
   // A child workflow blocks the parent step until it terminates, and a child can
   // legitimately contain a 24h approval / long wait. Without this entry the step
   // fell to DEFAULT_STEP_TIMEOUT_MS (5m) and FAILED any child that ran longer.
@@ -332,6 +333,21 @@ export interface WorkflowRunnerOptions {
    *  the operator badge/queue light up live. Optional: absent (unit tests) the PG row is
    *  still the durable truth and the queue's poll surfaces it. */
   approvalNotifier?: ApprovalNotifier;
+  /** OPERATOR-NOTIFY — the `notify` step calls this to push an out-of-band notice to
+   *  the workspace's operator(s) (inbox + push/email per their prefs), IN-PROCESS via
+   *  the notification engine. The Container wires it to buildAgentNotice → ingestEvent.
+   *  Optional: absent (unit tests) the `notify` step fails loud instead of silently
+   *  no-oping. Shape mirrors notifications' AgentNoticeInput (kept inline so the
+   *  workflows module doesn't import the notifications module). */
+  emitNotice?: (input: {
+    workspaceId: string;
+    actorId: string;
+    actorType?: 'agent' | 'system';
+    message: string;
+    priority?: 'low' | 'normal' | 'high';
+    deepLink?: string;
+    fromDisplayName?: string;
+  }) => Promise<void>;
 }
 
 /** Thrown when a run dispatch / resume targets a workspace whose NATS bus is
@@ -1254,6 +1270,7 @@ export class WorkflowRunner {
       case 'knowledge_query':  return this.runKnowledgeQuery(step as never, ctx, workspaceId, signal);
       case 'knowledge_write':  return this.runKnowledgeWrite(step as never, ctx, workspaceId, signal);
       case 'emit_event':       return this.runEmitEvent(step as never, ctx, bus);
+      case 'notify':           return this.runNotify(step as never, ctx, workspaceId, signal);
       default:
         throw new Error(`unknown step kind: ${step.kind}`);
     }
@@ -2020,6 +2037,36 @@ export class WorkflowRunner {
     const payload = (await interpolateDeep(step.payload ?? {}, ctx)) as Record<string, unknown>;
     bus.nc.publish(subject, sc.encode(JSON.stringify(payload)), { headers: currentTraceHeaders(natsHeaders()) });
     return { output: { published_at: nowIso(), subject }, outcome: 'published' };
+  }
+
+  // ── Handler: notify ────────────────────────────────────────────────────
+  //
+  // Out-of-band notice to the workspace's operator(s): in-process call to the
+  // notification engine (inbox + push/email per each operator's per-class pref +
+  // quiet hours). Unlike emit_event (a raw NATS publish for downstream automations),
+  // this is the deliberate "tell the human" step. The notice is attributed to the
+  // workflow (actor 'system'); high priority breaks through quiet hours.
+  private async runNotify(
+    step: { message: string; priority?: 'low' | 'normal' | 'high'; deep_link?: string } & Record<string, unknown>,
+    ctx: ExpressionContext,
+    workspaceId: string,
+    signal: AbortSignal,
+  ): Promise<StepResult> {
+    const emit = this.opts.emitNotice;
+    if (!emit) throw new Error('notify: notification engine not wired into the runner');
+    if (signal.aborted) throw new Error('notify aborted (step timed out)');
+    const message = String(await this.interpolateString(step.message, ctx));
+    const deepLink = step.deep_link ? String(await this.interpolateString(step.deep_link, ctx)) : undefined;
+    await emit({
+      workspaceId,
+      actorId: 'workflow',
+      actorType: 'system',
+      message,
+      priority: step.priority,
+      deepLink,
+      fromDisplayName: 'Workflow',
+    });
+    return { output: { notified_at: nowIso(), message }, outcome: 'notified' };
   }
 
   // ── Handler: agent_task ────────────────────────────────────────────────

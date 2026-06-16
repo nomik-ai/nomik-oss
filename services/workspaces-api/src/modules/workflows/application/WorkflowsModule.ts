@@ -15,7 +15,7 @@ import type { WriteKnowledgeUseCase } from '../../knowledge/application/WriteKno
 import { PostgresWorkflowRepository } from '../infrastructure/PostgresWorkflowRepository';
 import type { WorkflowRepository } from '../domain/WorkflowRepository';
 import { ApprovalNotifier } from '../../approvals/ApprovalNotifier';
-import { WorkflowRunner } from '../infrastructure/WorkflowRunner';
+import { WorkflowRunner, type WorkflowRunnerOptions } from '../infrastructure/WorkflowRunner';
 import { WorkflowsController } from '../presentation/WorkflowsController';
 import { WorkflowEventTrigger } from './WorkflowEventTrigger';
 
@@ -47,6 +47,9 @@ export class WorkflowsModule {
     approvalPollMs?: number;
     knowledgeSearch?: SearchKnowledgeUseCase;
     knowledgeWrite?: WriteKnowledgeUseCase;
+    /** OPERATOR-NOTIFY — wired to the notification engine so the `notify` step
+     *  reaches the operator's inbox + push/email. The Container injects it. */
+    emitNotice?: WorkflowRunnerOptions['emitNotice'];
   } = {}): Promise<void> {
     if (this.runner) return;
     if (!opts.eventsBusPool) {
@@ -60,6 +63,7 @@ export class WorkflowsModule {
       approvalPollMs: opts.approvalPollMs,
       knowledgeSearch: opts.knowledgeSearch,
       knowledgeWrite: opts.knowledgeWrite,
+      emitNotice: opts.emitNotice,
       // NDB-0 (final drain) — workflow-step gates are born in PG; this announces their
       // pending transition so the operator badge/queue light up live (fail-soft).
       approvalNotifier: new ApprovalNotifier(opts.eventsBusPool, this.logger),

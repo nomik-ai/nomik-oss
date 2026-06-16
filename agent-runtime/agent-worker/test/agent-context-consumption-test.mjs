@@ -21,10 +21,14 @@
 //
 // Pure JS; no DB, no NATS. Fast.
 //
-// Usage: pnpm --filter @nomik/platform run test:agent-context-consumption
+// Usage: pnpm --filter @nomik/runtime-agent-worker run test:agent-context-consumption
+//
+// Relocated 2026-06-16 from packages/platform/test/ (audit §7 C1): the worker's contextPrefs/persona
+// moved from sibling .mjs files to src/*.ts, and persona now imports @nomik/agent-engine's dist — so
+// the test belongs in the agent-worker suite, whose toolchain builds those deps + runs via tsx.
 
-import { loadContextPrefsSync, loadContextPrefsHttp } from '../../../agent-runtime/agent-worker/contextPrefs.mjs';
-import { renderAgentContext, renderContextPrefs } from '../../../agent-runtime/agent-worker/persona.mjs';
+import { loadContextPrefsSync, loadContextPrefsHttp } from '../src/contextPrefs';
+import { renderAgentContext, renderContextPrefs } from '../src/persona';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,7 +50,7 @@ const persona = { name: 'Atlas', role: 'orchestrator' };
 console.log('▶ renderAgentContext — baseline (no prefs)');
 const baseline = renderAgentContext({ agentId: 'a1', persona });
 check('baseline rendered (non-trivial length)', baseline.length > 500);
-check('baseline does NOT include CONTEXT prefs block', !baseline.includes("CONTEXT — match the operator"));
+check('baseline does NOT include CONTEXT prefs block', !baseline.includes("<operator_context>"));
 
 // Calling without `prefs` (undefined) must equal explicitly passing null/empty:
 // the system prompt is byte-identical to before this change. Zero regression.
@@ -104,7 +108,7 @@ check('combined: all six directives rendered', /Modality SKIM/.test(combined) &&
 // ── renderAgentContext WITH prefs — system prompt is shaped ────────────────────
 console.log('▶ renderAgentContext — with prefs (end-to-end)');
 const skimPrompt = renderAgentContext({ agentId: 'a1', persona, prefs: { modality: 'skim' } });
-check('skim prompt includes CONTEXT block', skimPrompt.includes("CONTEXT — match the operator"));
+check('skim prompt includes CONTEXT block', skimPrompt.includes("<operator_context>"));
 check('skim prompt explicitly tells agent to be terse', /SKIM|1–3 sentences/.test(skimPrompt));
 check('skim prompt is longer than baseline (extra block appended)', skimPrompt.length > baseline.length);
 

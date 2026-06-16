@@ -113,6 +113,22 @@ export class PostgresTeamRepository implements TeamRepository {
     }
   }
 
+  /** Accept a pending email invite: bind the accepting user's id and flip status → active. Matches the
+   *  caller's verified email (case-insensitive) against an `invited` row — so an invite addressed to
+   *  someone's email activates only when THAT person accepts. Returns null when there's no pending
+   *  invite for the email on this team. DEEP-AUDIT §re-verify P1-16 (members were stuck `invited`
+   *  forever: getMemberRole only sees `status='active'`, and nothing ever flipped it). */
+  async acceptInvite(teamId: string, userId: string, email: string): Promise<TeamMemberRow | null> {
+    const result: QueryResult<TeamMemberRow> = await this.db.query(
+      `UPDATE team.team_members
+          SET user_id = $2, status = 'active'
+        WHERE team_id = $1 AND lower(email) = lower($3) AND status = 'invited'
+      RETURNING id, team_id, user_id, email, role, status, created_at`,
+      [teamId, userId, email]
+    );
+    return result.rowCount === 0 ? null : result.rows[0];
+  }
+
   async updateMemberRole(teamId: string, memberId: string, role: MemberRole): Promise<TeamMemberRow> {
     const result: QueryResult<TeamMemberRow> = await this.db.query(
       `UPDATE team.team_members SET role = $3 WHERE team_id = $1 AND id = $2

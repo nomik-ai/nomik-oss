@@ -25,6 +25,7 @@ import { createVoiceS2sRoutes } from './presentation/routes/voiceS2sRoutes';
 import { createVoiceChannelS2sRoutes } from './presentation/routes/voiceChannelS2sRoutes';
 import { createWakerAssertionS2sRoutes } from './presentation/routes/wakerAssertionS2sRoutes';
 import { createHireProvisionS2sRoutes } from './presentation/routes/hireProvisionS2sRoutes';
+import { createWorkspaceLifecycleS2sRoutes } from './presentation/routes/workspaceLifecycleS2sRoutes';
 import type { HireFlowPort } from './application/hire/HireFlowCoordinator';
 import { createHireRoutes } from './presentation/routes/hireRoutes';
 import { AgentActivityWebSocketService } from './infrastructure/websocket/AgentActivityWebSocketService';
@@ -42,6 +43,7 @@ import { DockerContainerService } from './infrastructure/docker/DockerContainerS
 import { NatsConnectionProvider } from './infrastructure/messaging/NatsConnectionProvider';
 import { CreateSessionUseCase } from './application/usecases/CreateSession/CreateSessionUseCase';
 import { SandboxSessionController } from './presentation/controllers/SandboxSessionController';
+import { CostCapHardSubscriber } from './infrastructure/messaging/CostCapHardSubscriber';
 import { AgentMessagingController } from './presentation/controllers/AgentMessagingController';
 import { RuntimeBuildController } from './presentation/controllers/RuntimeBuildController';
 import { FileSystemController } from './presentation/controllers/FileSystemController';
@@ -209,6 +211,20 @@ export class SandboxService {
       createHireProvisionS2sRoutes(
         this.container.get<HireFlowPort>(TYPES.HireFlowCoordinator),
         this.container.get<HireRepository>(TYPES.HireRepository),
+        this.container.get<Database>(TYPES.DatabaseConnection),
+      ),
+    );
+
+    // Workspace lifecycle s2s ops from workspaces-api: GDPR erase teardown (P1-20, terminate the
+    // workspace's running agent containers before its data planes drop) + cost-cap hard-enforcement
+    // hot-add (P1-31, subscribe a freshly-created workspace's cap.hard subject so the hard cost cap
+    // fires without a runtime-api restart). Pinned to the workspaces-api caller; mounted at the MORE
+    // SPECIFIC path before the broad agents-api router (which would reject its token).
+    this.app.use(
+      '/api/sandbox/_s2s/workspaces',
+      createWorkspaceLifecycleS2sRoutes(
+        this.container.get<SandboxSessionController>(TYPES.SessionController),
+        this.container.get<CostCapHardSubscriber>(TYPES.CostCapHardSubscriber),
         this.container.get<Database>(TYPES.DatabaseConnection),
       ),
     );

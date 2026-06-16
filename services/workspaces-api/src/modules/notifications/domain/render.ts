@@ -152,6 +152,19 @@ export function render(event: EventEnvelope, payload?: unknown): Rendered {
         body: reason ?? 'Connect an AI provider so the new agent has a model to run on.',
       };
     }
+    case 'agent.notice': {
+      // A deliberate notice an agent or a workflow sent the operator (notify_operator
+      // tool / workflow `notify` step). The message IS the title; the optional deepLink
+      // rides in the body (JSON, like mention.received's channelId) so push/email
+      // sanitize it and the in-app toast can deep-link.
+      const message = field<string>(payload, 'message') ?? 'You have a new notification';
+      const who = field<string>(payload, 'fromDisplayName');
+      const deepLink = field<string>(payload, 'deepLink');
+      return {
+        title: who ? `${who}: ${message}` : message,
+        body: deepLink ? JSON.stringify({ deepLink }) : undefined,
+      };
+    }
     default:
       return { title: event.type };
   }

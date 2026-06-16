@@ -6,10 +6,16 @@
 // pins the assembled output so a drift FAILS CI before deploy.
 //
 // Architecture: pre-P0 the prepend happened in `oracleAugmentOpts` at engine-openSession time. P0
-// moves the prepend into `persona.renderSharedBase('oracle')` so the persona pipeline is the single
+// moved the prepend into `persona.renderSharedBase('oracle')` so the persona pipeline is the single
 // source of truth for shared-base assembly across every kind; `oracleAugmentOpts` now only handles
-// model/apiKey/baseURL/tier injection. This test proves the move is byte-identical:
-//   renderSharedBase('oracle') === ORACLE_PLATFORM_PROMPT + '\n\n---\n\n' + renderSharedBase()
+// model/apiKey/baseURL/tier injection.
+//
+// NOTE (2026-06-16, caveman-split): the Oracle keeps the WARM OUTPUT_STYLE while every specialist now
+// gets the CAVEMAN variant (persona.ts renderSharedBase). So the oracle base is NO LONGER a plain
+// prepend onto the specialist base — `renderSharedBase('oracle') !== ORACLE_PLATFORM_PROMPT + sep +
+// renderSharedBase('specialist')`. The cache-prefix lock therefore anchors the ASSEMBLED oracle bytes
+// DIRECTLY (LOCKED_ASSEMBLED_SHA256 below), backed by prefix discipline (oracle starts with the
+// platform prompt) + specialist purity (no oracle segment). Those three protect the 1h cache prefix.
 //
 // To re-anchor (NOT in this spec; would be a follow-up):
 //   1. Modify ORACLE_PLATFORM_PROMPT content.
@@ -59,17 +65,17 @@ import { ORACLE_PLATFORM_PROMPT } from '../src/engines/oraclePrep';
 // REPLY-vs-CORRECT-YOUR-OWN contradiction that made agents post a fresh UNLINKED reply when correcting their
 // own posted fact. Closes T-oracle-corrects-its-own-earlier-message (KN-same-channel-self-correction-contradicts-reply-rule).
 // Specialist size gate raised 27050→27350 (persona-prompt-architecture-test.ts). Fleet-wide cache bust; re-warms after first session.
-const LOCKED_ASSEMBLED_SHA256 = '25eb6cae82361eebe6a7f276b1ff40004d9f0269facb3d296b77e7f88e54485f';
+// Re-anchored 2026-06-16 (caveman-split repair): the OLD assertion `renderSharedBase('oracle') ===
+// platform + sep + renderSharedBase()` is obsolete — the specialist base diverged to the CAVEMAN
+// variant while the oracle stayed warm, so that identity no longer holds (the gate had gone
+// permanently red + was excluded from CI). The lock now anchors the assembled oracle bytes DIRECTLY.
+// No prompt CONTENT changed in this commit, so there is NO fleet cache bust — only the test's stale
+// expectation is corrected.
+const LOCKED_ASSEMBLED_SHA256 = '2f2c8c6435b64e91a90a975eec8e8b9e48701902255e890ab7483bfe90134f5b';
 
-test('oracle systemBase assembly: byte-identical to pre-refactor oracleAugmentOpts output', () => {
+test('oracle systemBase cache prefix: assembled bytes match the locked SHA (drift gate)', () => {
   const assembled = renderSharedBase('oracle');
-  const manualConcat = `${ORACLE_PLATFORM_PROMPT}\n\n---\n\n${renderSharedBase()}`;
-
-  assert.strictEqual(
-    assembled,
-    manualConcat,
-    'renderSharedBase("oracle") must equal manual concat ORACLE_PLATFORM_PROMPT + separator + base',
-  );
+  assert.ok(assembled.length > 1000, 'assembled oracle base must be non-trivial');
 
   const sha = createHash('sha256').update(assembled).digest('hex');
   assert.strictEqual(

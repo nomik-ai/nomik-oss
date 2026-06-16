@@ -248,7 +248,19 @@ export const KnowledgeWriteStepSchema = StepBaseSchema.extend({
   scope: z.enum(['agent', 'workspace', 'fleet']).default('workspace'),
 }).strict();
 
-/** Discriminated union of all 12 step kinds — exhaustive. */
+// 13. notify — send an out-of-band notification to the workspace's operator(s).
+//     In-process call to the notification engine: persists to the inbox + fans out
+//     push/email per each operator's per-class ('mention') pref + quiet hours. The
+//     deliberate "the workflow needs to tell you something" step (vs `emit_event`,
+//     which is a raw fire-and-forget NATS publish for other automations to consume).
+export const NotifyStepSchema = StepBaseSchema.extend({
+  kind: z.literal('notify'),
+  message: z.string().min(1).max(500),                     // interpolated before send
+  priority: z.enum(['low', 'normal', 'high']).default('normal'),
+  deep_link: z.string().max(500).optional(),               // in-app path to open
+}).strict();
+
+/** Discriminated union of all 13 step kinds — exhaustive. */
 export const StepSchema: z.ZodType<unknown> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     ConnectorActionStepSchema,
@@ -263,6 +275,7 @@ export const StepSchema: z.ZodType<unknown> = z.lazy(() =>
     KnowledgeQueryStepSchema,
     KnowledgeWriteStepSchema,
     EmitEventStepSchema,
+    NotifyStepSchema,
   ]),
 );
 

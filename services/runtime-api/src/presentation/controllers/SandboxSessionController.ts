@@ -583,6 +583,48 @@ export class SandboxSessionController {
     }
   }
 
+  // DELETE /api/sandbox/_s2s/workspaces/:workspaceId/sessions — terminate EVERY active session in a
+  // workspace. The workspace-scoped twin of `terminateAllForAgent`, used by workspaces-api's GDPR
+  // erase (P1-20): a workspace being permanently erased must have its running agent containers torn
+  // down BEFORE its data planes drop, else the containers keep running with the about-to-be-deleted
+  // workspace's data mounted. Scopes via `findActiveByWorkspace` (explicit `WHERE workspace_id`
+  // predicate, defense-in-depth on top of the caller-bound RLS GUC). Idempotent: no live sessions →
+  // 200 with terminated:[].
+  async terminateAllForWorkspace(req: Request, res: Response): Promise<void> {
+    try {
+      const workspaceId = req.params.workspaceId;
+      if (!workspaceId) {
+        res.status(422).json(
+          ApiResponse.problemDetails('validation-error', 'Validation Failed', 422, 'Workspace ID is required', req.path, {
+            errors: [{ field: 'workspaceId', message: 'Workspace ID is required' }]
+          })
+        );
+        return;
+      }
+      const sessions = await this.sessionRepository.findActiveByWorkspace(workspaceId);
+      const terminated: string[] = [];
+      for (const session of sessions) {
+        try {
+          await this._terminateOne(session);
+          terminated.push(session.id.value);
+        } catch (e) {
+          this.logger.warn('session.terminate.warning', {
+            sessionId: session.id.value,
+            workspaceId,
+            err: e instanceof Error ? e.message : String(e),
+          });
+        }
+      }
+      res.json(ApiResponse.success({ workspaceId, terminated, count: terminated.length }));
+    } catch (error) {
+      this.logger.error('workspace.terminate_all.error', {
+        workspaceId: req.params.workspaceId,
+        err: error instanceof Error ? error.message : String(error),
+      });
+      res.status(500).json(ApiResponse.internalServerProblem('Failed to terminate sessions for workspace', req.path));
+    }
+  }
+
   // POST /api/sandbox/sessions/:sessionId/resize
   async resizeTerminal(req: Request, res: Response): Promise<void> {
     try {

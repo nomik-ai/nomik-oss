@@ -122,6 +122,7 @@
     "test:oracle-autostart-cookie": "tsx --test test/oracle-autostart-cookie-test.ts",
     "test:stuck-agent-reviver": "tsx --test test/stuck-agent-reviver-test.ts",
     "test:teardown-sweeper": "tsx --test test/workspace-teardown-sweeper-test.ts",
+    "test:erase-runtime-teardown": "tsx --test test/erase-workspace-runtime-teardown-test.ts",
     "test:approval-lifecycle": "tsx test/approvals-lifecycle-test.ts",
     "test:review-log-pagination": "tsx test/review-log-pagination-test.ts",
     "test:agent-approval-create-schema": "tsx --test test/connectors/agent-approval-create-schema-test.ts",

@@ -34,6 +34,9 @@ export interface TeamRepository {
   deleteTeam(id: string): Promise<boolean>;
   listMembers(teamId: string): Promise<TeamMemberRow[]>;
   addMember(teamId: string, data: { email: string; role: MemberRole }): Promise<TeamMemberRow>;
+  /** Accept a pending email invite: bind the accepting user's id + flip status → active. Returns null
+   *  when there's no `invited` row for that email on this team (DEEP-AUDIT §re-verify P1-16). */
+  acceptInvite(teamId: string, userId: string, email: string): Promise<TeamMemberRow | null>;
   updateMemberRole(teamId: string, memberId: string, role: MemberRole): Promise<TeamMemberRow>;
   removeMember(teamId: string, memberId: string): Promise<boolean>;
 }

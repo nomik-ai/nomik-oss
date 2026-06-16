@@ -21,7 +21,6 @@ import { useFormatters } from '@/shared/intl'
 //   2. Destroy permanently (GDPR right-to-erasure, DESTRUCTIVE) — drops all 3
 //      planes (PG + NATS + files), D16 human-only floor (typed-confirm).
 export function WorkspaceManagePage() {
-  const fmt = useFormatters()
   const id = useWorkspaceId()
   const { data: workspace, isLoading, isError } = useQuery({
     queryKey: ['workspace', id],
@@ -43,21 +42,68 @@ export function WorkspaceManagePage() {
 
       {workspace && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>{workspace.name}</CardTitle>
-              <CardDescription>{workspace.description || 'No description'}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <Row label="Type" value={workspace.type} />
-              <Row label="Created" value={workspace.createdAt ? fmt.instant(workspace.createdAt) : '—'} />
-            </CardContent>
-          </Card>
+          <RenameCard workspace={workspace} />
 
           <DangerZone workspace={workspace} />
         </>
       )}
     </div>
+  )
+}
+
+// P1-19 — the rename form the page header always claimed ("rename + danger zone") but never rendered;
+// the name was read-only. Inline mutation off the existing workspaceApi.updateWorkspace (PUT
+// /v1/workspaces/:id). Invalidates the page query + the roster the nav/breadcrumb derive from.
+function RenameCard({ workspace }: { workspace: Workspace }) {
+  const fmt = useFormatters()
+  const queryClient = useQueryClient()
+  const [name, setName] = useState(workspace.name)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  const rename = useMutation({
+    mutationFn: (newName: string) => workspaceApi.updateWorkspace(workspace.id, { name: newName }),
+    onSuccess: () => {
+      setError(null)
+      setSaved(true)
+      void queryClient.invalidateQueries({ queryKey: ['workspace', workspace.id] })
+      void queryClient.invalidateQueries({ queryKey: ['my-workspaces'] }) // nav/breadcrumb roster
+    },
+    onError: (err: unknown) => { setSaved(false); setError(extractApiErrorMessage(err)) },
+  })
+
+  const trimmed = name.trim()
+  const dirty = trimmed.length > 0 && trimmed !== workspace.name
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Workspace</CardTitle>
+        <CardDescription>Rename this workspace — the change is visible to everyone in it.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        <Field>
+          <Label htmlFor="ws-name">Name</Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id="ws-name"
+              value={name}
+              maxLength={120}
+              onChange={(e) => { setName(e.target.value); setSaved(false); setError(null) }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && dirty) rename.mutate(trimmed) }}
+            />
+            <Button onClick={() => rename.mutate(trimmed)} disabled={!dirty || rename.isPending}>
+              {rename.isPending ? <Spinner size="sm" /> : 'Save'}
+            </Button>
+          </div>
+        </Field>
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+        {saved && !dirty && <p className="text-muted-foreground">Saved.</p>}
+        {workspace.description && <Row label="Description" value={workspace.description} />}
+        <Row label="Type" value={workspace.type} />
+        <Row label="Created" value={workspace.createdAt ? fmt.instant(workspace.createdAt) : '—'} />
+      </CardContent>
+    </Card>
   )
 }
 

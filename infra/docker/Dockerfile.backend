@@ -87,6 +87,21 @@ RUN --mount=type=cache,id=pnpm-store,target=/repo/.pnpm-store \
 FROM deps AS build
 ARG SERVICE_PATH
 ARG SERVICE_PORT
+# MULTILINGUAL Phase 3b — PRE-BAKE the cross-encoder reranker into the workspaces-api image so
+# skillHint's cross-lingual selection is instant + deploy-invariant. Otherwise @huggingface/transformers
+# downloads onnx-community/bge-reranker-v2-m3-ONNX (q8, ~hundreds of MB) on FIRST use into the ephemeral
+# container layer → the first cross-lingual skill query after EVERY redeploy fails-open to cosine
+# (skills degrade to FTS-only) until the download finishes. Gated to workspaces-api (the only reranker
+# consumer, so the other 3 backends stay lean) and placed right after `deps` so the baked-model layer
+# caches across service-code changes (only a lockfile change busts it). Best-effort: a download hiccup
+# must NEVER break the build — it falls back to the on-demand path. The .cache lands under /repo → baked
+# into the runtime image via the build→runtime `COPY /repo`.
+RUN if [ "$SERVICE_PATH" = "services/workspaces-api" ]; then \
+      cd /repo/services/workspaces-api && \
+      node -e "(async()=>{const m='onnx-community/bge-reranker-v2-m3-ONNX';const t=await import('@huggingface/transformers');await t.AutoTokenizer.from_pretrained(m);await t.AutoModelForSequenceClassification.from_pretrained(m,{dtype:'q8'});console.log('[build] reranker prebaked: '+m);})().catch(e=>{console.error('[build] prebake failed:',e&&e.message);process.exit(1);})" \
+        || echo "[build] reranker prebake skipped — downloads on first use"; \
+      cd /repo; \
+    fi
 COPY packages/platform/ ./packages/platform/
 RUN pnpm --filter @nomik/platform run build
 # @nomik/text — zero-dep multilingual primitives (token estimation / Unicode segmentation / script

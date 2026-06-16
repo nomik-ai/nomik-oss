@@ -45,7 +45,11 @@ services:
   # edition does not federate per-tenant NATS accounts.
   nats:
     image: nats:2.14.1-alpine
-    container_name: nomik-oss-nats
+    # Named "broker" (NOT "...-nats") on purpose: a Cloud-side `docker ... --filter
+    # name=nats` (the cloud env manages its own agent-v2-nats that way) would match
+    # any container whose NAME contains "nats" and remove this one as collateral.
+    # Keeping "nats" out of the container_name keeps the two stacks fully isolated.
+    container_name: nomik-oss-broker
     hostname: nats
     restart: unless-stopped
     command: ["-js", "-sd", "/data", "-m", "8222"]

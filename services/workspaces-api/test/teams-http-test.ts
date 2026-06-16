@@ -195,33 +195,23 @@ async function main() {
     // Promote ADMIN as a real member so T6/T7 (admin-only role mutations)
     // have a non-owner caller to exercise.
     //
-    // 🚨 PRODUCT GAP (discovered 2026-05-24 during this test's first run):
-    // addMember inserts with status='invited' + user_id=NULL, AND there is
-    // NO code path anywhere in the codebase that ever activates that row
-    // (no /invite-accept controller, no migration, no trigger). So in prod
-    // today, every invited team member is DEAD-ON-ARRIVAL — they can
-    // never act in any team-role capacity because getMemberRole requires
-    // user_id IS NOT NULL AND status='active'. The whole admin/member
-    // permission system on teams is currently unreachable. Filed as a
-    // separate ticket; this test simulates the missing accept flow via
-    // SQL so the role assertions below actually exercise the gate.
+    // P1-16 (was the 2026-05-24 "invited member DEAD-ON-ARRIVAL" gap, now FIXED): addMember inserts
+    // status='invited' + user_id=NULL; before, NOTHING ever activated that row, so getMemberRole
+    // (user_id NOT NULL AND status='active') never matched and the whole team admin/member system was
+    // unreachable. There is now a real POST /:id/accept endpoint — accepted below instead of via SQL.
     r = await req(tokenOwner, 'POST', `/${teamId}/members`, { email: EMAIL_ADMIN, role: 'admin' });
     check('POST /<id>/members (owner adds admin) → 201', r.status === 201, r.status);
-    // PROVE the gap: at this point, the admin token CANNOT act as admin —
-    // the row exists but isn't accept-linked. Locks the gap in the test
-    // suite so any future invite-accept implementation has to update this
-    // assertion (passing the gate without SQL fixup) before merging.
+    // Before accept: the admin token CANNOT yet act as admin — the invited row exists but isn't
+    // accept-linked (user_id=NULL). A valid invariant after P1-16 too: you must accept first.
     const preAccept = await req(tokenAdmin, 'PUT', `/${teamId}`, { name: 'admin-attempt' });
-    check(`PROOF OF GAP: admin token can't act before SQL-simulated accept → ${preAccept.status} (expect 403, since invited row has user_id=NULL)`,
+    check(`admin token can't act before accept → ${preAccept.status} (expect 403, invited row has user_id=NULL)`,
       preAccept.status === 403, preAccept.status);
-    // Simulate accept: set user_id + status='active' so getMemberRole finds the
-    // row. user_id references identity.principals (migration 138) — the
-    // PRINCIPAL id, not the auth.users id.
-    await su.query(
-      `UPDATE team.team_members SET user_id = $1, status = 'active'
-       WHERE team_id = $2 AND email = $3`,
-      [principalIds[EMAIL_ADMIN], teamId, EMAIL_ADMIN],
-    );
+    // Accept via the REAL endpoint (P1-16 — the gap above is now fixed). The admin token carries
+    // email=EMAIL_ADMIN, so POST /:id/accept matches the invited row and binds user_id = the caller's
+    // principal id + status='active' (the same state the old SQL simulation forced). Verifies the new
+    // endpoint end-to-end and satisfies this test's own "update before merging" note.
+    r = await req(tokenAdmin, 'POST', `/${teamId}/accept`, {});
+    check('POST /<id>/accept (invited admin) → 200 (P1-16)', r.status === 200, r.status);
 
     r = await req(tokenOwner, 'POST', `/${teamId}/members`, { role: 'member' });
     check('POST /<id>/members (no email) → 422', r.status === 422, r.status);

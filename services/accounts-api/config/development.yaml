@@ -2,3 +2,13 @@
 # The localhost-friendly base already lives in default.yaml, so this layer is
 # intentionally thin. Add dev-only overrides here; per-developer tweaks go in
 # the git-ignored local.yaml.
+
+# Web Push QA: the enable-prompt needs the real generated service worker, which the Vite
+# dev server disables (vite.config devOptions.enabled=false). The only local way to exercise
+# it is the built bundle via `pnpm build && pnpm preview` (pinned to :4173, qa/flows/09b),
+# which calls this API cross-origin from :4173 — so allow it next to the dev-server origin.
+# Dev-only; production CORS is governed by production.yaml + ALLOWED_ORIGINS.
+cors:
+  origins:
+    - http://localhost:3105
+    - http://localhost:4173

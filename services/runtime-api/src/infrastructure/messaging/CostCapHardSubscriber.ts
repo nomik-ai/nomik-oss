@@ -20,10 +20,14 @@
 // imports/exports; reusing the per-workspace pool sidesteps that — same
 // pattern as workspaces-api CostConsumer.
 //
-// Hot-add: new workspaces created mid-process are picked up the next time
-// the operator restarts runtime-api. For dev/early-prod the bounded fleet
-// fits in a process restart window; a future enhancement subscribes to a
-// workspace-created event.
+// Hot-add (P1-31): a workspace created AFTER runtime-api last booted is attached
+// via `attachWorkspaceById(wsId)`, which workspaces-api's CreateWorkspaceUseCase
+// calls post-commit through the `_s2s/workspaces/:id/cap-hard-attach` route (same
+// posture as its CostConsumer/EventsBusPool hot-adds). Idempotent — a re-attach is
+// a no-op. If the hot-add misses (caller skipped it, process restarted mid-flight),
+// the boot-time enumeration in start() reconciles. Before this existed, a post-boot
+// workspace's cost.cap.hard.<wsId> events had no subscriber, so its agents kept
+// spending past the hard cap until the next runtime-api restart.
 
 import { StringCodec, type Subscription } from 'nats';
 import type { Database } from '@nomik/platform';
@@ -80,6 +84,10 @@ interface AttachedSub {
 
 export class CostCapHardSubscriber {
   private subs: AttachedSub[] = [];
+  // Per-workspace in-flight attach Promise so a hot-add concurrent with the boot
+  // enumeration (or two concurrent hot-adds) coalesce on the same subscription
+  // instead of racing into a double-subscribe. Mirrors CostConsumer.inFlight.
+  private inFlight = new Map<string, Promise<void>>();
   private running = false;
 
   constructor(
@@ -120,7 +128,40 @@ export class CostCapHardSubscriber {
     this.logger.info?.('cap-hard subscriber started', { workspaces: attached });
   }
 
+  /** Hot-add a single workspace's cap-hard subscription post-commit. Idempotent —
+   *  if the workspace is already subscribed, or an attach is in-flight (boot enum
+   *  or a sibling hot-add), this awaits the existing attach instead of starting a
+   *  duplicate. Bails with a warning if start() hasn't run yet; the boot
+   *  enumeration reconciles when it does. Mirrors CostConsumer.attachWorkspaceById. */
+  async attachWorkspaceById(workspaceId: string): Promise<void> {
+    if (!this.running) {
+      this.logger.warn?.('cap-hard subscriber: attachWorkspaceById called before start() — boot enumeration will reconcile', { workspaceId });
+      return;
+    }
+    if (this.subs.some((s) => s.workspaceId === workspaceId)) return;
+    const pending = this.inFlight.get(workspaceId);
+    if (pending) { await pending; return; }
+    await this.attach(workspaceId);
+    this.logger.info?.('cap-hard subscriber: workspace hot-attached', { workspaceId });
+  }
+
+  // Idempotent attach guard — coalesces concurrent attaches (boot enum ∥ hot-add)
+  // for the same workspace onto one subscription. The actual subscribe is in
+  // attachUnchecked.
   private async attach(workspaceId: string): Promise<void> {
+    if (this.subs.some((s) => s.workspaceId === workspaceId)) return;
+    const pending = this.inFlight.get(workspaceId);
+    if (pending) { await pending; return; }
+    const job = this.attachUnchecked(workspaceId);
+    this.inFlight.set(workspaceId, job);
+    try {
+      await job;
+    } finally {
+      this.inFlight.delete(workspaceId);
+    }
+  }
+
+  private async attachUnchecked(workspaceId: string): Promise<void> {
     // pool.get() opens the per-workspace NATS connection lazily (decrypts the
     // account seed, mints user creds, connects). Returns a bundle exposing
     // .connection() — we sub on it directly.

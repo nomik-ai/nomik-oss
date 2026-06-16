@@ -7,6 +7,8 @@
 
 export { NotificationsModule } from './application/NotificationsModule';
 export { classify } from './domain/classifier';
+export { buildAgentNotice } from './domain/agentNotice';
+export type { AgentNoticeInput, NoticePriority } from './domain/agentNotice';
 export { NotificationController } from './presentation/NotificationController';
 export type { ApprovalActionResolver } from './presentation/NotificationController';
 export { createNotificationRoutes } from './presentation/notificationRoutes';

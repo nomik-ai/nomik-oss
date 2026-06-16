@@ -46,6 +46,8 @@ import { GdprController } from '@presentation/controllers/GdprController';
 import { NatsWorkspaceEraser } from '@infrastructure/erase/NatsWorkspaceEraser';
 import { WorkspaceFilesEraser } from '@infrastructure/erase/WorkspaceFilesEraser';
 import { WorkspaceNetworkEraser } from '@infrastructure/erase/WorkspaceNetworkEraser';
+import { RuntimeWorkspaceEraser } from '@infrastructure/erase/RuntimeWorkspaceEraser';
+import { RuntimeCapHardClient } from '@infrastructure/http/RuntimeCapHardClient';
 import { PostgresKillswitchRepository } from '@infrastructure/repositories/PostgresKillswitchRepository';
 import { KillswitchController } from '@presentation/controllers/KillswitchController';
 import { createKillswitchRoutes } from '@presentation/routes/killswitchRoutes';
@@ -75,7 +77,7 @@ import { createBillingRoutes, createStripeWebhookRoutes } from '@presentation/ro
 import { StripeClient } from '@infrastructure/billing/StripeClient';
 import { UsageReader } from '@infrastructure/billing/UsageReader';
 import { Ws3CapClient } from '@infrastructure/billing/Ws3CapClient';
-import { NotificationsModule, NotificationController, createNotificationRoutes, DigestScheduler, ReminderScheduler, NotificationGcScheduler, NotificationsNatsSubscriber, PostgresNotificationRepository, DeliveryDispatcher, NotificationActionGrantRepository, NotificationLiveHub, type NotifyDeliverFn, type DeliverPayload, type ApprovalActionResolver } from '@modules/notifications';
+import { NotificationsModule, NotificationController, createNotificationRoutes, DigestScheduler, ReminderScheduler, NotificationGcScheduler, NotificationsNatsSubscriber, PostgresNotificationRepository, DeliveryDispatcher, NotificationActionGrantRepository, NotificationLiveHub, buildAgentNotice, type NotifyDeliverFn, type DeliverPayload, type ApprovalActionResolver } from '@modules/notifications';
 import { ActionApprovalService } from '@modules/approvals/ActionApprovalService';
 import { createS2sFetch } from '@nomik/platform';
 import { KnowledgeModule, PostgresKnowledgeRepository, EmbeddingService } from '@modules/knowledge';
@@ -387,6 +389,9 @@ export class DIContainer {
       skillSeeder,
       boardProjectorForCreate,
       arrivalNotifier,
+      // P1-31 — tell runtime-api to subscribe the new workspace's cap.hard subject post-commit so
+      // the WS3 hard cost cap is enforced without waiting for a runtime-api restart. s2s call.
+      new RuntimeCapHardClient(logger),
     );
     // next-UX P1 (spaces) — the personal-ensure use case reuses createWorkspaceUseCase's
     // full bootstrap arc for the create branch, so a private space is never a second
@@ -499,7 +504,11 @@ export class DIContainer {
     // local Docker socket; on the worker host this is fine. Wired even when the flag is off so
     // any orphan tenant nets from a previous flag-on window get reaped on workspace delete.
     const networkEraser = new WorkspaceNetworkEraser();
-    const gdprRepository = new PostgresGdprRepository(dbConnection, logger, natsEraser, filesEraser, networkEraser);
+    // P1-20 — runtime plane: terminate the workspace's running agent sandbox containers (in
+    // runtime-api's Docker) BEFORE dropping its data planes. s2s call, signed with the
+    // workspaces-api service token; reads the runtime-api peer URL from config.
+    const runtimeEraser = new RuntimeWorkspaceEraser(logger);
+    const gdprRepository = new PostgresGdprRepository(dbConnection, logger, natsEraser, filesEraser, networkEraser, runtimeEraser);
     const gdprController = new GdprController(gdprRepository, logger, auditLogService);
 
     // WS-ISO G23 b-half — workspace kill-switch. Enforcement is per-route via
@@ -927,6 +936,13 @@ export class DIContainer {
       eventsBusPool: eventsBusPool ?? undefined,
       knowledgeSearch: knowledgeModule.search,
       knowledgeWrite: knowledgeModule.write,
+      // OPERATOR-NOTIFY — the `notify` step reaches the operator's inbox + push/email
+      // via the notification engine IN-PROCESS (buildAgentNotice → ingestEvent), the
+      // same fan-out every other operator signal uses.
+      emitNotice: async (input) => {
+        const { event, eventRef, payload } = buildAgentNotice(input);
+        await notifications.ingestEvent(event, eventRef, payload);
+      },
     });
     // GAP-1 — fire schedule-trigger workflows on their cron. In-process minute
     // tick (DigestScheduler pattern); env-guarded on SUPERUSER_DATABASE_URL +

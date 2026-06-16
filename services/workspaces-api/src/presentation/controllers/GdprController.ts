@@ -58,8 +58,10 @@ export class GdprController {
         return;
       }
       // Audit survives erase — migration 070 has no FK to workspaces, so the
-      // row persists past the workspace's deletion for compliance.
-      void this.audit.emit({ workspaceId, principalId: req.principal?.id ?? null, primitive: AUDIT_PRIMITIVES.GDPR_ERASE, ctx: { counts: summary.counts } });
+      // row persists past the workspace's deletion for compliance. `notes` is
+      // included so any best-effort plane that didn't fully drop (P1-20 runtime
+      // teardown failure, NATS/files/network) is durably recorded for the operator.
+      void this.audit.emit({ workspaceId, principalId: req.principal?.id ?? null, primitive: AUDIT_PRIMITIVES.GDPR_ERASE, ctx: { counts: summary.counts, notes: summary.notes } });
       res.status(200).json(ApiResponse.success(summary, requestId));
     } catch (error: any) {
       const workspaceId = req.ctx?.workspaceId;

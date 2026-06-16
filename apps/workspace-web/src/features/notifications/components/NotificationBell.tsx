@@ -30,19 +30,19 @@ const SNOOZE_MS = 4 * 60 * 60 * 1000 // one snooze size for v1: +4h
 
 // render.ts uses `body` for structured meta (e.g. {"channelId": "..."}) on some
 // classes and plain prose on others — show prose, act on meta, never print JSON.
-function parseBody(body: string | null): { text: string | null; channelId?: string } {
+function parseBody(body: string | null): { text: string | null; channelId?: string; deepLink?: string } {
   if (!body) return { text: null }
   try {
-    const parsed = JSON.parse(body) as { channelId?: string }
+    const parsed = JSON.parse(body) as { channelId?: string; deepLink?: string }
     return typeof parsed === 'object' && parsed !== null
-      ? { text: null, channelId: parsed.channelId }
+      ? { text: null, channelId: parsed.channelId, deepLink: parsed.deepLink }
       : { text: body }
   } catch {
     return { text: body }
   }
 }
 
-function NotificationItem({ row, onNavigate }: { row: NotificationRow; onNavigate: (channelId: string) => void }) {
+function NotificationItem({ row, onNavigate, onNavigatePath }: { row: NotificationRow; onNavigate: (channelId: string) => void; onNavigatePath: (path: string) => void }) {
   const fmt = useFormatters()
   const act = useNotificationAction()
   const meta = useMemo(() => parseBody(row.body), [row.body])
@@ -51,7 +51,10 @@ function NotificationItem({ row, onNavigate }: { row: NotificationRow; onNavigat
 
   const open = () => {
     if (unread) act.mutate({ id: row.id, action: 'read' })
+    // mention.received → channelId (open the channel); agent.notice → deepLink (open the
+    // path the notify_operator tool / workflow `notify` step chose).
     if (meta.channelId) onNavigate(meta.channelId)
+    else if (meta.deepLink) onNavigatePath(meta.deepLink)
   }
 
   return (
@@ -282,7 +285,7 @@ export function NotificationBell() {
                 />
               ) : (
                 visible.map((r) => (
-                  <NotificationItem key={r.id} row={r} onNavigate={(channelId) => navigate(`/workspaces/${wsId}/c/${channelId}`)} />
+                  <NotificationItem key={r.id} row={r} onNavigate={(channelId) => navigate(`/workspaces/${wsId}/c/${channelId}`)} onNavigatePath={(path) => navigate(path)} />
                 ))
               )}
             </div>

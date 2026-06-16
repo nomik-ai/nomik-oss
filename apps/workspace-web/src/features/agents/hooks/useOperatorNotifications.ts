@@ -114,9 +114,9 @@ export function useOperatorNotifications({
     let cancelled = false
     const workspaceId = activeWorkspaceId ?? undefined
     if (!workspaceId) return // soft no-op; SSO handoff or picker hasn't selected one yet
-    const parseBody = (body: string | null): { channelId?: string } => {
+    const parseBody = (body: string | null): { channelId?: string; deepLink?: string } => {
       if (!body) return {}
-      try { return JSON.parse(body) as { channelId?: string } } catch { return {} }
+      try { return JSON.parse(body) as { channelId?: string; deepLink?: string } } catch { return {} }
     }
     const pull = async (): Promise<void> => {
       const entries = await fetchInbox(workspaceId)
@@ -140,11 +140,14 @@ export function useOperatorNotifications({
         const meta = parseBody(e.body)
         if (meta.channelId && meta.channelId === selectedChannelIdRef.current) continue
         toast(e.title, {
-          // Body is the structured channel-meta JSON, not the message excerpt —
-          // don't surface it. The title already carries "X mentioned you in #Y".
+          // Body is the structured meta JSON, not the message excerpt — don't surface it.
+          // mention.received → channelId (open the channel); agent.notice → deepLink (open
+          // the path the notify_operator tool / workflow `notify` step chose).
           action: meta.channelId
             ? { label: 'Open', onClick: () => onOpenChannelRef.current(meta.channelId!) }
-            : undefined,
+            : meta.deepLink
+              ? { label: 'Open', onClick: () => { if (meta.deepLink) window.location.assign(meta.deepLink) } }
+              : undefined,
         })
       }
     }

@@ -5,7 +5,11 @@
 // guarantee the rest of the app gets); the vault entries surface key NAMES + audit
 // timestamps only, never the encrypted ciphertext or plaintext value.
 //
-// `erase` hard-deletes the workspace across THREE planes in one call:
+// `erase` hard-deletes the workspace across all planes in one call:
+//   0. Runtime — RuntimeWorkspaceEraser tells runtime-api to terminate every running agent sandbox
+//      container in the workspace (P1-20). MUST run before PG (runtime-api resolves the containers
+//      from sandbox_sessions WHERE workspace_id, which the PG drop deletes). UNLIKE the agent-delete
+//      teardown (P1-15) a failure here does NOT abort — see eraseWorkspace for the GDPR rationale.
 //   1. Postgres — one transaction; workspace.workspaces FK cascades take
 //      members/agents/vault, sandbox.* deleted explicitly first under the same
 //      RLS context (no FK there by design — stale dev agent_id refs).
@@ -15,6 +19,7 @@
 //      evicts every live conn signed by the account AND removes the residual
 //      credential surface, closing the GDPR loop end-to-end.
 //   3. Files   — WorkspaceFilesEraser rm -rf's the per-workspace filesystem tree.
+//   4. Network — WorkspaceNetworkEraser removes the tenant Docker bridge (TENANT-NETWORK-ISOLATION).
 //
 // All erasers are graceful: a workspace created before PR4 P3 has no account
 // creds (NATS returns `skipped`); a workspace with no agent activity has no FS
@@ -27,6 +32,7 @@ import type { Logger } from 'winston';
 import { NatsWorkspaceEraser } from '../erase/NatsWorkspaceEraser';
 import { WorkspaceFilesEraser } from '../erase/WorkspaceFilesEraser';
 import { WorkspaceNetworkEraser } from '../erase/WorkspaceNetworkEraser';
+import { RuntimeWorkspaceEraser } from '../erase/RuntimeWorkspaceEraser';
 import type { WorkspaceExport, EraseSummary, GdprRepository } from '../../domain/repositories/GdprRepository';
 
 export type { WorkspaceExport, EraseSummary, GdprRepository } from '../../domain/repositories/GdprRepository';
@@ -39,6 +45,7 @@ export class PostgresGdprRepository implements GdprRepository {
     private readonly natsEraser?: NatsWorkspaceEraser,
     private readonly filesEraser?: WorkspaceFilesEraser,
     private readonly networkEraser?: WorkspaceNetworkEraser,
+    private readonly runtimeEraser?: RuntimeWorkspaceEraser,
   ) {}
 
   // Snapshot under the current workspace RLS context. The route requires owner role +
@@ -152,6 +159,32 @@ export class PostgresGdprRepository implements GdprRepository {
   async eraseWorkspace(workspaceId: string): Promise<EraseSummary> {
     const notes: string[] = [];
 
+    // Plane 0 — runtime containers (P1-20, MUST run BEFORE PG: runtime-api resolves the live agent
+    // sandbox containers from sandbox_sessions WHERE workspace_id, and the PG transaction below
+    // deletes those rows — terminate after PG and the teardown finds nothing). Terminating first
+    // also unblocks the network plane (a sandbox still attached to tenant-<id> blocks the bridge
+    // removal with 403).
+    //
+    // FAILURE BEHAVIOR (differs from agent-delete P1-15, which ABORTS): on teardown failure we
+    // record + PROCEED. The data subject's legal right to erasure outweighs a briefly-orphaned
+    // container whose backing volume + tenant network are being wiped in the same call; aborting
+    // would indefinitely retain PII, the worse outcome. The failure is logged loudly + recorded in
+    // `notes` (surfaced to the operator via the response AND the durable GDPR_ERASE audit ctx), and
+    // the WorkspaceTeardownSweeper backstops any orphan.
+    let runtimeSessionsTerminated = 0;
+    if (this.runtimeEraser) {
+      try {
+        const r = await this.runtimeEraser.erase(workspaceId);
+        runtimeSessionsTerminated = r.count;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        this.logger.error('Workspace erase: runtime teardown FAILED — proceeding with data erase (container may be orphaned)', { workspaceId, error: msg });
+        notes.push(`Runtime teardown failed — agent container(s) may be orphaned (operator alert): ${msg}`);
+      }
+    } else {
+      notes.push('Runtime eraser not configured');
+    }
+
     // Plane 1 — NATS (MUST run BEFORE PG: NatsWorkspaceEraser reads
     // workspace.workspaces.nats_account_seed_ciphertext to mint broker creds,
     // and the PG transaction drops that row — reading after PG returns 0 =
@@ -217,7 +250,7 @@ export class PostgresGdprRepository implements GdprRepository {
     const summary: EraseSummary = {
       workspaceId,
       erasedAt: new Date().toISOString(),
-      counts: { ...pg, natsStreamsDropped, natsAccountDropped, filesPathRemoved, networkRemoved },
+      counts: { ...pg, runtimeSessionsTerminated, natsStreamsDropped, natsAccountDropped, filesPathRemoved, networkRemoved },
       notes
     };
     this.logger.warn('Workspace erased (hard delete, all planes)', summary);

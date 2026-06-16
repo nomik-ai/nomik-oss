@@ -1054,8 +1054,19 @@ export const WidgetDraftGetInput = z.object({
   widgetId: z.string().min(1).describe('The id returned by a prior widget_post / widget you are awaiting input on.'),
 }).strict();
 
+// OPERATOR-NOTIFY — deliberately notify the human operator out-of-band (their inbox +
+// browser push + email, per their notification settings). For "tell the operator
+// something" WITHOUT needing a reply — vs approval_request (needs a decision), ask_user
+// (needs an answer), or a plain channel message (in-app only, no push/email).
+export const NotifyOperatorInput = z.object({
+  message: z.string().min(1).max(500).describe('The one-line notice the operator receives (push/email title).'),
+  priority: z.enum(['low', 'normal', 'high']).optional().describe('high breaks through quiet hours; default normal.'),
+  deepLink: z.string().max(500).optional().describe('In-app path to open from the notification, e.g. "/manage/connectors".'),
+}).strict();
+
 const RAW_SCHEMAS = {
   send_message: SendMessageInput,
+  notify_operator: NotifyOperatorInput,
   say: SayInput,
   read_channel: ReadChannelInput,
   read_thread: ReadThreadInput,

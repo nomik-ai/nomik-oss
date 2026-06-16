@@ -1,1 +1,11 @@
 # workspaces-api — development overrides (thin; the localhost base is in default.yaml).
+
+# Web Push QA: the notification inbox + live SSE stream that the bell consumes are served
+# here. The enable-prompt is only exercisable via the built bundle (`pnpm build && pnpm
+# preview` on :4173 — the dev server disables the service worker; qa/flows/09b), which calls
+# this API cross-origin from :4173, so allow it next to the dev-server origin. Dev-only;
+# production CORS is governed by production.yaml + ALLOWED_ORIGINS.
+cors:
+  origins:
+    - http://localhost:3105
+    - http://localhost:4173

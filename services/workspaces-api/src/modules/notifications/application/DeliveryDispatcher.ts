@@ -96,7 +96,10 @@ export class DeliveryDispatcher {
 
     const approvalId = field<string>(payload, 'approvalId') ?? null;
     const channelId = field<string>(payload, 'channelId') ?? null;
-    const deepLink = this.deepLinkFor(event.type, approvalId, channelId);
+    // An explicit payload.deepLink (agent.notice — the notify_operator tool / workflow
+    // `notify` step chose where the operator should land) WINS; otherwise derive one from
+    // the event type. Carries into the push payload `url` + the email "Open in Nomik" link.
+    const deepLink = field<string>(payload, 'deepLink') ?? this.deepLinkFor(event.type, approvalId, channelId);
     const tag = `${event.class}:${approvalId ?? channelId ?? event.type}`.slice(0, 64);
     const isApproval = event.class === 'approval' && Boolean(approvalId);
 

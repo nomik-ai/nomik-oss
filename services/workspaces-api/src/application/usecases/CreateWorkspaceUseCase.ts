@@ -92,6 +92,12 @@ export class CreateWorkspaceUseCase {
      *  (day-one is never blank). Emitted AFTER the skill seed so the baseline procedures exist
      *  when Nomik wakes. Fail-soft: absent or erroring, the create proceeds silently. */
     private readonly arrivalNotifier?: import('../services/MemberArrivalNotifier').MemberArrivalNotifier,
+    /** Optional — P1-31 cross-service hot-add hook. When wired, runtime-api's CostCapHardSubscriber
+     *  is told to subscribe the new workspace's cost.cap.hard.<wsId> subject post-commit, so the WS3
+     *  hard cost cap is enforced immediately instead of only after the next runtime-api restart.
+     *  Duck-typed (an HTTP client) + best-effort: a failure logs and is reconciled by runtime-api's
+     *  boot enumeration; it does NOT unwind the workspace. */
+    private readonly runtimeCapHard?: { attach(workspaceId: string): Promise<unknown> },
   ) {}
 
   async execute(
@@ -182,7 +188,9 @@ export class CreateWorkspaceUseCase {
     // (the row is committed; the startup backfill picks it up on the next
     // workspaces-api restart). Logged distinctly so a regressed push pipeline
     // is visible.
-    if (this.natsAccountPusher) {
+    // accountJwt is null in the OSS edition (no per-tenant account was minted —
+    // shared JetStream), so there is nothing to push to a resolver.
+    if (this.natsAccountPusher && accountJwt) {
       await bounded('NATS account push', 'will retry on next backfill', () =>
         this.natsAccountPusher!.pushOne(accountJwt, workspace.id));
     }
@@ -212,6 +220,16 @@ export class CreateWorkspaceUseCase {
     if (this.boardProjector) {
       await bounded('board projector hot-add', 'will retry on next restart', () =>
         this.boardProjector!.attachWorkspaceById(workspace.id));
+    }
+
+    // P1-31 — runtime-api cost-cap hard-enforcement hot-add. Cross-service twin of the cost-consumer
+    // hot-add above: without it, runtime-api has no subscriber for this workspace's cost.cap.hard.<wsId>
+    // events until its next restart, so the workspace's agents could spend past the WS3 hard cost cap
+    // unchecked. Runs AFTER the account JWT push (line ~187) so runtime-api can open the per-account
+    // connection. Best-effort: runtime-api's boot enumeration reconciles a miss.
+    if (this.runtimeCapHard) {
+      await bounded('runtime cap-hard hot-add', 'will retry on next runtime-api restart', () =>
+        this.runtimeCapHard!.attach(workspace.id));
     }
 
     // Slack-faithful #general — every workspace gets a default channel where

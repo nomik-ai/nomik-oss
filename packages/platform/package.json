@@ -87,7 +87,6 @@
     "test:gate-policy": "node test/gate-policy-test.mjs",
     "test:egress-clamp": "node test/egress-clamp-test.mjs",
     "test:approval-contract": "node test/approval-contract-test.mjs",
-    "test:agent-context-consumption": "node test/agent-context-consumption-test.mjs",
     "test:autonomy": "node test/autonomy-test.mjs",
     "test:gdpr-erase": "node test/gdpr-erase-test.mjs",
     "test:last-owner-http": "node test/last-owner-http-test.mjs",

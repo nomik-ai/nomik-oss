@@ -222,4 +222,7 @@
 // Re-synced 2026-06-14 (same session) — an em-dash→comma style normalization swept the whole prompt
 // (no behavior change; the push-back clause text is byte-different but semantically identical). Bytes
 // shrank 12757→12713 (em-dash is 3 UTF-8 bytes, comma 1). SHA re-anchored only; size gate unchanged.
-export const ORACLE_PROMPT_LOCKED_SHA256 = 'ba9d6735942f8a257c11210e82591d659270635d87d7d9b10e1394c5c3eeb0ba';
+// Bumped 2026-06-15 — OPERATOR-NOTIFY: added the notify_operator awareness line (TOOL DISCIPLINE) so
+// Nomik KNOWS it can reach the operator off-app (inbox + push + email) for a no-reply heads-up, vs
+// approval_request/ask_user/channel-message. New unified notify primitive (agent tool + workflow step).
+export const ORACLE_PROMPT_LOCKED_SHA256 = '5270d613424a14c86d4ba0b50867b3352e70fbd9179b0d028dd2e214565034e0';

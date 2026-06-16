@@ -28,10 +28,22 @@ PG_CONTAINER="$PG_CONTAINER" bash "$ROOT/scripts/db/grant-app-role.sh" >/dev/nul
 docker exec "$PG_CONTAINER" psql -U agentworkspace -d agentworkspace_auth \
   -c "ALTER ROLE agentworkspace_app WITH LOGIN PASSWORD '$POSTGRES_PASSWORD'" >/dev/null
 
-echo "▸ [3/5] generating keys (JWT + service-to-service + vault)…"
-eval "$(bash "$ROOT/scripts/setup/gen-jwt-keys.sh")"        # -> JWT_PRIVATE_KEY / JWT_PUBLIC_KEY
-eval "$(bash "$ROOT/scripts/setup/gen-jwt-keys.sh" --s2s)"  # -> SERVICE_S2S_PRIVATE_KEY / _PUBLIC_KEY
-VAULT_KEY="$(openssl rand -base64 32)"
+echo "▸ [3/5] keys (JWT + service-to-service + vault)…"
+# Idempotent: reuse keys from a prior bootstrap so a re-run doesn't regenerate the vault
+# key — which would fail to decrypt the JWT signing key already stored in the DB.
+PRIOR="$ROOT/services/accounts-api/.env"
+if [ -f "$PRIOR" ] && grep -q '^PLATFORM_VAULT_KEY=.' "$PRIOR"; then
+  echo "    reusing existing keys (services/accounts-api/.env)"
+  VAULT_KEY=$(grep '^PLATFORM_VAULT_KEY=' "$PRIOR" | cut -d= -f2-)
+  JWT_PRIVATE_KEY=$(grep '^JWT_PRIVATE_KEY=' "$PRIOR" | cut -d= -f2-)
+  JWT_PUBLIC_KEY=$(grep '^JWT_PUBLIC_KEY=' "$PRIOR" | cut -d= -f2-)
+  SERVICE_S2S_PRIVATE_KEY=$(grep '^SERVICE_S2S_PRIVATE_KEY=' "$PRIOR" | cut -d= -f2-)
+  SERVICE_S2S_PUBLIC_KEY=$(grep '^SERVICE_S2S_PUBLIC_KEY=' "$PRIOR" | cut -d= -f2-)
+else
+  eval "$(bash "$ROOT/scripts/setup/gen-jwt-keys.sh")"        # -> JWT_PRIVATE_KEY / JWT_PUBLIC_KEY
+  eval "$(bash "$ROOT/scripts/setup/gen-jwt-keys.sh" --s2s)"  # -> SERVICE_S2S_PRIVATE_KEY / _PUBLIC_KEY
+  VAULT_KEY="$(openssl rand -base64 32)"
+fi
 
 echo "▸ [4/5] writing per-service .env (EDITION=oss)…"
 for svc in "${SERVICES[@]}"; do
@@ -42,10 +54,18 @@ EDITION=oss
 POSTGRES_HOST=$POSTGRES_HOST
 POSTGRES_PORT=$POSTGRES_PORT
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+DB_HOST=$POSTGRES_HOST
+DB_PORT=$POSTGRES_PORT
+DB_NAME=agentworkspace_auth
+DB_USER=agentworkspace_app
+DB_PASSWORD=$POSTGRES_PASSWORD
 MIGRATION_DATABASE_URL=postgresql://agentworkspace:$POSTGRES_PASSWORD@$POSTGRES_HOST:$POSTGRES_PORT/agentworkspace_auth
 SUPERUSER_DATABASE_URL=postgresql://agentworkspace:$POSTGRES_PASSWORD@$POSTGRES_HOST:$POSTGRES_PORT/agentworkspace_auth
 REDIS_URL=$REDIS_URL
 NATS_URL=$NATS_URL
+OLLAMA_URL=${OLLAMA_URL:-http://localhost:11434/api/embeddings}
+SEARXNG_URL=${SEARXNG_URL:-http://127.0.0.1:18080}
+AGENT_RUNTIME_IMAGE=${AGENT_RUNTIME_IMAGE:-nomik/sandbox:latest}
 PLATFORM_VAULT_KEY=$VAULT_KEY
 EMAIL_PROVIDER=dev-console
 NATS_OPERATOR_SEED=

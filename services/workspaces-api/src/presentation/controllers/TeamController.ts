@@ -155,6 +155,25 @@ export class TeamController {
     }
   };
 
+  // POST /teams/:id/accept — the invited user accepts a team invite addressed to their email.
+  // Closes the "stuck invited forever" gap (DEEP-AUDIT §re-verify P1-16): invites are by email and
+  // nothing ever flipped them to active. Matches the caller's VERIFIED email (getPrincipalDisplay), so
+  // a client can't accept an invite addressed to someone else.
+  acceptInvite = async (req: AuthzRequest, res: Response): Promise<void> => {
+    const requestId = uuidv4();
+    const c = this.caller(req);
+    if (!c) return this.fail(res, 401, 'UNAUTHORIZED', 'Authentication required', requestId);
+    const { userId, email } = c;
+    try {
+      const member = await this.teams.acceptInvite(req.params.id, userId, email);
+      if (!member) return this.fail(res, 404, 'NO_PENDING_INVITE', 'No pending invite for your email on this team', requestId);
+      res.json(ApiResponse.success({ member }, requestId));
+    } catch (error: any) {
+      this.logger.error('acceptInvite failed', { error: error.message });
+      this.fail(res, 500, 'INTERNAL_ERROR', 'Failed to accept invite', requestId);
+    }
+  };
+
   updateMemberRole = async (req: AuthzRequest, res: Response): Promise<void> => {
     const requestId = uuidv4();
     const c = this.caller(req);
@@ -162,6 +181,11 @@ export class TeamController {
     const { userId } = c;
     const { role } = req.body as { role: MemberRole };
     if (!ROLES.includes(role)) return this.fail(res, 422, 'VALIDATION_FAILED', 'invalid role', requestId);
+    // P1-18: a team has a SINGLE owner (team.teams.owner_id). Promoting a member to role='owner' via a
+    // role change set team_members.role only and NEVER updated owner_id → two divergent "owners".
+    // Ownership transfer is a deliberate, separate action; updateMemberRole grants admin/member only
+    // (addMember already clamps 'owner' out — this is its parity). DEEP-AUDIT §re-verify P1-18.
+    if (role === 'owner') return this.fail(res, 422, 'OWNER_TRANSFER_UNSUPPORTED', 'Ownership transfer is a separate action — a member cannot be promoted to owner via a role change.', requestId);
     try {
       const callerRole = await this.teams.getMemberRole(req.params.id, userId);
       if (callerRole !== 'owner' && callerRole !== 'admin') return this.fail(res, 403, 'FORBIDDEN', 'Owner or admin only', requestId);
@@ -171,13 +195,14 @@ export class TeamController {
       if (ROLE_RANK[role] > ROLE_RANK[callerRole]) {
         return this.fail(res, 403, 'FORBIDDEN', 'You may not grant a role above your own', requestId);
       }
-      // Last-owner protection — demoting the only `owner` member would orphan the
-      // team's governance. Read the roster once: find the target's current role +
-      // count owners. Mirrors the workspace MembershipController last-owner floor.
+      // Last-owner protection — demoting the only `owner` member would orphan the team's governance.
+      // (`role` is guaranteed admin|member here — the P1-18 guard above rejects 'owner' — so touching
+      // an owner-role target is ALWAYS a demotion.) Read the roster once: target's current role + owner
+      // count. Mirrors the workspace MembershipController last-owner floor.
       const members = await this.teams.listMembers(req.params.id);
       const target = members.find((m) => m.id === req.params.memberId);
       const ownerCount = members.filter((m) => m.role === 'owner').length;
-      if (target?.role === 'owner' && role !== 'owner' && ownerCount <= 1) {
+      if (target?.role === 'owner' && ownerCount <= 1) {
         return this.fail(res, 409, 'LAST_OWNER', 'Cannot demote the last owner of the team', requestId);
       }
       const member = await this.teams.updateMemberRole(req.params.id, req.params.memberId, role);

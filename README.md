@@ -40,39 +40,52 @@ The edition boundary is enforced in two layers: the backend refuses commercial e
 
 ## Quickstart
 
-Requires Docker, Node 22 (`.nvmrc`), and pnpm.
+Requires **Docker** (daemon running), **Node 22** (`.nvmrc`), and **pnpm**.
 
 ```bash
-# 1. Install deps.
 pnpm install
-
-# 2. Infra: Postgres + Redis + NATS (JetStream) + local embeddings + web search.
-POSTGRES_PASSWORD=change-me docker compose -f docker-compose.oss.yml up -d
-
-# 3. Bootstrap everything (DBs, roles, keys, every service's .env, migrations) in one command.
-POSTGRES_PASSWORD=change-me ./scripts/oss/bootstrap-oss.sh
-
-# 4. Start the four backend services in OSS mode, then the web app.
-EDITION=oss ./scripts/dev/dev.sh restart api
-VITE_EDITION=oss pnpm --filter ./apps/workspace-web dev
+POSTGRES_PASSWORD=change-me ./scripts/oss/run-oss-local.sh
 ```
 
-Then open the web app (default `http://localhost:3105`), sign up, and create your first agent.
-**Full walkthrough → [SELF-HOSTING.md](./SELF-HOSTING.md).**
+That single command brings up the whole stack — infrastructure (Postgres · Redis · NATS · local
+embeddings · web search), the agent sandbox image, the databases/keys/`.env`, all four backends,
+the web app, and a demo workspace. The **first** run takes a few minutes (it builds the ~2 GB
+sandbox image and pulls embedding models); later runs are fast.
+
+When it finishes it prints the URL. Open it, log in with the demo account it created (or sign up),
+then go to **Manage → AI providers** and add your own LLM key — Nomik needs a model to think, so
+agents stay idle until a provider is set.
+
+Stop everything with `./scripts/oss/run-oss-local.sh stop`. Prefer to run the steps yourself? The
+manual walkthrough, ports, updating and troubleshooting are in **[SELF-HOSTING.md](./SELF-HOSTING.md)**.
 
 ## Architecture
 
-Four backend services behind one web app, plus an in-container agent runtime:
+Four backend services behind one web app, plus a per-agent runtime that executes in its own
+container:
 
 | Service | Port | Role |
 |---|---|---|
 | `accounts-api` | 3101 | Email/password auth + JWT |
 | `agents-api` | 3102 | Agent metadata + lifecycle |
-| `workspaces-api` | 3103 | Workspaces, teams, members, connectors, knowledge |
+| `workspaces-api` | 3103 | Workspaces, teams, members, connectors, knowledge, web search |
 | `runtime-api` | 3104 | Docker sandboxes, terminals, file API, agent messaging |
 | `workspace-web` | 3105 | The single user-facing app |
 
-Postgres 17 (pgvector) · Redis · NATS JetStream · Docker (via dockerode) · React 19 + Vite.
+Backed by the infrastructure in `docker-compose.oss.yml`:
+
+| Container | Role |
+|---|---|
+| Postgres 17 (pgvector) | data + vector store for knowledge |
+| Redis | cache / ephemeral state |
+| NATS (JetStream) | multi-agent messaging (channels, DMs, board) |
+| Ollama | local embeddings (`bge-m3`, `nomic-embed-text`) — no external API |
+| SearXNG | self-hosted web search for agent `web` tools |
+| preview-proxy | reach any port an agent opens (`<port>.<agent>.localhost`) |
+
+Each agent runs in a one-per-session **sandbox container** (built from
+`infra/docker/Dockerfile.sandbox`) with a PTY terminal, a scoped file API, and the in-container
+agent runtime. Stack: TypeScript · Express · React 19 + Vite · Docker (via dockerode).
 
 ## Security
 
