@@ -149,7 +149,7 @@
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/uuid": "catalog:",
-    "nats": "^2.21.0",
+    "nats": "^2.29.3",
     "@nats-io/jwt": "^0.0.10-5",
     "nkeys.js": "^1.1.0",
     "lru-cache": "^11.0.0",
