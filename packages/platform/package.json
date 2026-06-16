@@ -152,7 +152,7 @@
     "nats": "^2.21.0",
     "@nats-io/jwt": "^0.0.10-5",
     "nkeys.js": "^1.1.0",
-    "lru-cache": "^11.0.0",
+    "lru-cache": "^11.5.1",
     "typescript": "catalog:",
     "ws": "^8.20.0"
   }
