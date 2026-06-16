@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0 # full history so PR commits are scanned
       - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           # Use the repo's allowlist (test-fixture stopwords); real secrets still flagged.
           GITLEAKS_CONFIG: .gitleaks.toml
